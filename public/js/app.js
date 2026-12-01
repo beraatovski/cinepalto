@@ -319,8 +319,8 @@ let MOVIES = getMovies();
 
 // --- SUPABASE ÜYELİK VERİTABANI YAPILANDIRMASI ---
 // Supabase projenizdeki Project URL ve Anon Public Key değerlerini buraya girin:
-const SUPABASE_URL = '';
-const SUPABASE_ANON_KEY = '';
+const SUPABASE_URL = 'https://rouiptpnolskibqcudfs.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_Az0UDzjjnKBJ8U3FnSTRlQ_G7VdyUvB';
 
 let sbClient = null;
 if (typeof window !== 'undefined' && window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY) {
