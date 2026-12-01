@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Film İzle - CinePalto</title>
+  <script>if (location.protocol !== 'file:') { document.write('<base href="/">'); }</script>
   <link rel="stylesheet" href="public/css/style.css">
 </head>
 <body>
@@ -172,12 +173,17 @@
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(window.location.search);
-      const filmSlug = params.get('film') || params.get('s');
+      const pathMatch = window.location.pathname.match(/\/hakkinda\/([^\/?#]+)/i);
+      const filmSlug = pathMatch ? decodeURIComponent(pathMatch[1]) : (params.get('film') || params.get('s'));
       const movieId = parseInt(params.get('id'), 10);
 
       let movie = null;
       if (filmSlug) {
-        movie = MOVIES.find(m => slugify(m.title) === filmSlug || m.slug === filmSlug);
+        movie = MOVIES.find(m =>
+          getMovieSlug(m) === filmSlug ||
+          slugify(m.originalTitle) === filmSlug ||
+          slugify(m.title) === filmSlug
+        );
       }
       if (!movie && movieId) {
         movie = MOVIES.find(m => m.id === movieId);
