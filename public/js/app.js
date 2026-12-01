@@ -634,7 +634,7 @@ function renderMovieCard(movie) {
     <article class="movie-card" data-movie-id="${movie.id}">
       <div class="movie-poster">
         <img src="${movie.poster}" alt="${movie.title}" loading="lazy" referrerpolicy="no-referrer">
-        <span class="badge badge-top-left gold">⭐ ${movie.imdb}</span>
+        <span class="badge badge-top-left gold">⭐ ${Number(movie.imdb).toFixed(1)}</span>
         <span class="badge badge-top-right red">${langText}</span>
         <span class="badge badge-bottom-left" style="background:rgba(0,0,0,.85);color:#fff">${qualityLabel}</span>
         <span class="badge badge-bottom-right gold" style="font-size:11px;font-weight:800;letter-spacing:0.5px">${movie.year}</span>
@@ -690,7 +690,7 @@ function initLiveSearch() {
         <img src="${m.poster}" alt="${m.title}" referrerpolicy="no-referrer">
         <div>
           <b style="font-size:13.5px;color:var(--tx);display:block">${m.title}</b>
-          <span style="font-size:11.5px;color:var(--mut)">${m.year} • ⭐ ${m.imdb} • ${m.genres.join(', ')}</span>
+          <span style="font-size:11.5px;color:var(--mut)">${m.year} • ⭐ ${Number(m.imdb).toFixed(1)} • ${m.genres.join(', ')}</span>
         </div>
       </a>
     `).join('') + `<div style="padding:10px 14px;background:var(--hover-bg);text-align:center">
