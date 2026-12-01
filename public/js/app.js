@@ -3,10 +3,11 @@
  * Veritabanı: IMDb Top 100 Listesi (Sadece 1080p ve altı)
  */
 
-const DB_VERSION = 'imdb_top_100_v2';
+const DB_VERSION = 'imdb_top_100_v3';
 
 function slugify(text) {
   return String(text || '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's')
     .replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ç/g, 'c')
@@ -14,9 +15,16 @@ function slugify(text) {
     .replace(/^-+|-+$/g, '');
 }
 
+function getMovieSlug(movie) {
+  return movie.slug || slugify(movie.originalTitle || movie.title);
+}
+
 function getMovieUrl(movie) {
-  const slug = movie.slug || slugify(movie.title);
-  return `film.html?film=${encodeURIComponent(slug)}`;
+  const slug = getMovieSlug(movie);
+  if (typeof window !== 'undefined' && window.location && window.location.protocol === 'file:') {
+    return `film.html?film=${encodeURIComponent(slug)}`;
+  }
+  return `/hakkinda/${encodeURIComponent(slug)}`;
 }
 
 // [rank, title, originalTitle, year, duration, imdb, country, genres, director, lang]
@@ -234,7 +242,7 @@ const DEFAULT_MOVIES = RAW_TOP_100.map((m) => {
   return {
     id: rank,
     rank,
-    slug: slugify(title),
+    slug: slugify(originalTitle || title),
     title,
     originalTitle,
     year,
@@ -809,7 +817,7 @@ function saveMovieFormSubmit(e) {
     if (idx !== -1) {
       MOVIES[idx] = {
         ...MOVIES[idx],
-        slug: slugify(title),
+        slug: slugify(origTitle || title),
         title, originalTitle: origTitle, year, duration, imdb, quality, lang, genres, director, poster, summary
       };
       saveMovies(MOVIES);
@@ -819,7 +827,7 @@ function saveMovieFormSubmit(e) {
     const newId = Date.now();
     const newMovie = {
       id: newId,
-      slug: slugify(title),
+      slug: slugify(origTitle || title),
       title,
       originalTitle: origTitle,
       year,
