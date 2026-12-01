@@ -401,11 +401,36 @@ function saveRegisteredUsers(users) {
   localStorage.setItem('cine_users_db', JSON.stringify(users));
 }
 
-async function loginUserAccount(email, password) {
-  const cleanEmail = (email || '').trim().toLowerCase();
+async function loginUserAccount(identifier, password) {
+  const cleanId = (identifier || '').trim();
+  const cleanLower = cleanId.toLowerCase();
+
+  if (!cleanId || !password) {
+    alert("Lütfen e-posta/kullanıcı adı ve şifre girin.");
+    return;
+  }
 
   if (sbClient) {
-    const { data, error } = await sbClient.auth.signInWithPassword({ email: cleanEmail, password });
+    let emailToLogin = cleanLower;
+    if (!cleanLower.includes('@')) {
+      if (cleanLower === 'admin') {
+        emailToLogin = 'admin@cinepalto.com';
+      } else {
+        const { data: prof, error: profErr } = await sbClient
+          .from('profiles')
+          .select('email')
+          .ilike('name', cleanId)
+          .limit(1)
+          .maybeSingle();
+        if (profErr || !prof || !prof.email) {
+          alert("Bu kullanıcı adı (ID) ile kayıtlı üye bulunamadı!");
+          return;
+        }
+        emailToLogin = prof.email;
+      }
+    }
+
+    const { data, error } = await sbClient.auth.signInWithPassword({ email: emailToLogin, password });
     if (error) {
       alert("Giriş başarısız: " + error.message);
       return;
@@ -417,13 +442,13 @@ async function loginUserAccount(email, password) {
   }
 
   const users = getRegisteredUsers();
-  const existing = users.find(u => u.email.toLowerCase() === cleanEmail);
+  const existing = users.find(u => u.email.toLowerCase() === cleanLower || u.name.toLowerCase() === cleanLower);
 
   let user;
-  if (cleanEmail.includes("admin") || cleanEmail === "admin@cinepalto.com") {
+  if (cleanLower.includes("admin") || cleanLower === "admin@cinepalto.com") {
     user = {
       name: "CinePalto Admin",
-      email: cleanEmail || "admin@cinepalto.com",
+      email: cleanLower.includes('@') ? cleanLower : "admin@cinepalto.com",
       role: "admin",
       isLoggedIn: true
     };
@@ -440,8 +465,8 @@ async function loginUserAccount(email, password) {
     };
   } else {
     user = {
-      name: cleanEmail.split('@')[0] || "Kullanıcı",
-      email: cleanEmail || "uye@cinepalto.com",
+      name: cleanLower.includes('@') ? cleanLower.split('@')[0] : cleanId,
+      email: cleanLower.includes('@') ? cleanLower : `${cleanLower}@cinepalto.com`,
       role: "user",
       isLoggedIn: true
     };
@@ -707,8 +732,8 @@ function openLoginModal(defaultTab = 'login') {
 
           <form id="authLoginForm" onsubmit="event.preventDefault(); loginUserAccount(document.getElementById('login_email').value, document.getElementById('login_pass').value);">
             <div class="filter-group">
-              <label>E-posta Adresi</label>
-              <input type="email" id="login_email" class="form-input" required placeholder="ornek@cinepalto.com">
+              <label>E-posta veya Kullanıcı Adı (ID)</label>
+              <input type="text" id="login_email" class="form-input" required placeholder="ornek@cinepalto.com veya kullaniciadi">
             </div>
             <div class="filter-group">
               <label>Şifre</label>
