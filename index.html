@@ -183,7 +183,7 @@
             <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
               <a href="${getMovieUrl(movie)}" class="btn" style="padding:9px 22px;font-size:14px">▶ Hemen İzle</a>
               <a href="${getMovieUrl(movie)}#details" class="btn g" style="padding:9px 18px;font-size:14px">ℹ Detaylar & Fragman</a>
-              <button class="btn g" onclick="toggleWatchlist(${movie.id}); alert('Listenize güncellendi!');" style="padding:9px 16px">+ Listeye Ekle</button>
+              <button class="btn g" onclick="const added = toggleWatchlist(${movie.id}); showToast(added ? 'Listenize eklendi.' : 'Listenizden çıkarıldı.', 'success');" style="padding:9px 16px">+ Listeye Ekle</button>
             </div>
           </div>
         </div>
