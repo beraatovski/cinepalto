@@ -65,10 +65,19 @@
         Film istekleri, kırık alternatif linkler veya yasal telif hakkı kaldırma bildirimleri için aşağıdaki formu doldurabilirsiniz.
       </p>
 
-      <form id="contactForm">
+      <div id="contactSuccessBanner" style="display:none;background:rgba(22,163,74,0.15);border:1px solid #16a34a;color:#4ade80;padding:14px;border-radius:8px;margin-bottom:18px;font-size:13.5px;font-weight:700">
+        ✅ Mesajınız başarıyla iletildi! En kısa sürede dönüş yapılacaktır.
+      </div>
+
+      <form id="contactForm" action="https://formsubmit.co/beratakkurt346@gmail.com" method="POST">
+        <input type="hidden" name="_subject" id="hiddenSubject" value="CinePalto İletişim Bildirimi">
+        <input type="hidden" name="_template" value="table">
+        <input type="hidden" name="_captcha" value="false">
+        <input type="hidden" name="_next" value="https://gogolunpaltosu.xyz/iletisim.html?gonderildi=1">
+
         <div class="filter-group">
           <label for="contactType">Bildirim Türü</label>
-          <select id="contactType" class="form-select">
+          <select id="contactType" name="Bildirim_Turu" class="form-select">
             <option value="dmca">Telif Hakkı (DMCA) İçerik Kaldırma Talebi (Üyeliksiz Açık)</option>
             <option value="request">Film İsteği / Eklenmesini İstediğiniz Yapım (Üyelik Gerekir)</option>
             <option value="broken">Bozuk / Kırık Sunucu Bildirimi (Üyelik Gerekir)</option>
@@ -85,15 +94,15 @@
 
         <div class="filter-group">
           <label for="contactName">Adınız / Rumuz</label>
-          <input type="text" id="contactName" class="form-input" placeholder="Adınız..." required>
+          <input type="text" id="contactName" name="name" class="form-input" placeholder="Adınız..." required>
         </div>
         <div class="filter-group">
           <label for="contactEmail">E-posta Adresiniz</label>
-          <input type="email" id="contactEmail" class="form-input" placeholder="mail@ornek.com" required>
+          <input type="email" id="contactEmail" name="email" class="form-input" placeholder="mail@ornek.com" required>
         </div>
         <div class="filter-group">
           <label for="contactMessage">Mesajınız</label>
-          <textarea id="contactMessage" class="form-input" style="min-height:110px;resize:vertical" placeholder="Lütfen mesajınızı detaylıca yazınız..." required></textarea>
+          <textarea id="contactMessage" name="message" class="form-input" style="min-height:110px;resize:vertical" placeholder="Lütfen mesajınızı detaylıca yazınız..." required></textarea>
         </div>
         <button type="submit" id="contactSubmitBtn" class="btn" style="width:100%;padding:10px;font-size:14px;margin-top:8px">Gönder</button>
       </form>
@@ -132,6 +141,12 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('gonderildi') === '1') {
+        const banner = document.getElementById('contactSuccessBanner');
+        if (banner) banner.style.display = 'block';
+      }
+
       const typeEl = document.getElementById('contactType');
       const formEl = document.getElementById('contactForm');
 
@@ -139,56 +154,18 @@
       updateContactFormState();
       setTimeout(updateContactFormState, 700);
 
-      formEl.addEventListener('submit', async (e) => {
-        e.preventDefault();
+      formEl.addEventListener('submit', (e) => {
         const user = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
         const isLogged = !!(user && user.isLoggedIn);
         if (typeEl.value !== 'dmca' && !isLogged) {
+          e.preventDefault();
           if (typeof openLoginModal === 'function') openLoginModal();
           return;
         }
-
-        const submitBtn = document.getElementById('contactSubmitBtn');
-        const nameVal = document.getElementById('contactName').value.trim();
-        const emailVal = document.getElementById('contactEmail').value.trim();
-        const msgVal = document.getElementById('contactMessage').value.trim();
         const typeText = typeEl.options[typeEl.selectedIndex].text;
-
-        submitBtn.disabled = true;
+        document.getElementById('hiddenSubject').value = `CinePalto İletişim: ${typeText}`;
+        const submitBtn = document.getElementById('contactSubmitBtn');
         submitBtn.textContent = 'Gönderiliyor...';
-
-        try {
-          const res = await fetch('https://formsubmit.co/ajax/beratakkurt346@gmail.com', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json'
-            },
-            body: JSON.stringify({
-              _subject: `CinePalto İletişim: ${typeText}`,
-              _replyto: emailVal,
-              _template: 'table',
-              Bildirim_Turu: typeText,
-              Gonderen_Ad: nameVal,
-              Gonderen_Email: emailVal,
-              Uye_Durumu: isLogged ? `Üye (${user.email})` : 'Ziyaretçi (DMCA)',
-              Mesaj: msgVal
-            })
-          });
-          const data = await res.json();
-          if (res.ok && (data.success === 'true' || data.success === true)) {
-            alert('Mesajınız başarıyla iletildi! En kısa sürede dönüş yapılacaktır.');
-            formEl.reset();
-          } else {
-            alert('Mesaj gönderilirken bir sorun oluştu. Lütfen tekrar deneyin.');
-          }
-        } catch (err) {
-          alert('Bağlantı hatası! Lütfen internet bağlantınızı kontrol edip tekrar deneyin.');
-        } finally {
-          submitBtn.disabled = false;
-          submitBtn.textContent = 'Gönder';
-          updateContactFormState();
-        }
       });
     });
   </script>
