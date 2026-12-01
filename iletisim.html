@@ -65,34 +65,93 @@
         Film istekleri, kırık alternatif linkler veya yasal telif hakkı kaldırma bildirimleri için aşağıdaki formu doldurabilirsiniz.
       </p>
 
-      <form onsubmit="alert('Mesajınız başarıyla iletildi.'); return false;">
+      <form id="contactForm">
         <div class="filter-group">
-          <label>Adınız / Rumuz</label>
-          <input type="text" class="form-input" placeholder="Adınız..." required>
-        </div>
-        <div class="filter-group">
-          <label>E-posta Adresiniz</label>
-          <input type="email" class="form-input" placeholder="mail@ornek.com" required>
-        </div>
-        <div class="filter-group">
-          <label>Bildirim Türü</label>
-          <select class="form-select">
-            <option>Film İsteği / Eklenmesini İstediğiniz Yapım</option>
-            <option>Bozuk / Kırık Sunucu Bildirimi</option>
-            <option>Telif Hakkı (DMCA) İçerik Kaldırma Talebi</option>
-            <option>Genel Soru & Görüş</option>
+          <label for="contactType">Bildirim Türü</label>
+          <select id="contactType" class="form-select">
+            <option value="request">Film İsteği / Eklenmesini İstediğiniz Yapım (Üyelik Gerekir)</option>
+            <option value="broken">Bozuk / Kırık Sunucu Bildirimi (Üyelik Gerekir)</option>
+            <option value="dmca">Telif Hakkı (DMCA) İçerik Kaldırma Talebi (Üyeliksiz Açık)</option>
+            <option value="general">Genel Soru & Görüş (Üyelik Gerekir)</option>
           </select>
         </div>
-        <div class="filter-group">
-          <label>Mesajınız</label>
-          <textarea class="form-input" style="min-height:110px;resize:vertical" placeholder="Lütfen mesajınızı detaylıca yazınız..." required></textarea>
+
+        <div id="contactAuthWarning" style="display:none;background:rgba(229,9,20,0.12);border:1px solid var(--ac);border-radius:8px;padding:14px;margin-bottom:16px;font-size:13px;line-height:1.5">
+          <div style="margin-bottom:10px;color:var(--tx)">
+            ⚠️ <b>Üyelik Gerekli:</b> Telif hakkı (DMCA) dışındaki bildirimleri gönderebilmek için üye girişi yapmanız gerekmektedir.
+          </div>
+          <button type="button" onclick="openLoginModal()" class="btn" style="padding:7px 14px;font-size:12.5px">👤 Giriş Yap / Üye Ol</button>
         </div>
-        <button type="submit" class="btn" style="width:100%;padding:10px;font-size:14px;margin-top:8px">Gönder</button>
+
+        <div class="filter-group">
+          <label for="contactName">Adınız / Rumuz</label>
+          <input type="text" id="contactName" class="form-input" placeholder="Adınız..." required>
+        </div>
+        <div class="filter-group">
+          <label for="contactEmail">E-posta Adresiniz</label>
+          <input type="email" id="contactEmail" class="form-input" placeholder="mail@ornek.com" required>
+        </div>
+        <div class="filter-group">
+          <label for="contactMessage">Mesajınız</label>
+          <textarea id="contactMessage" class="form-input" style="min-height:110px;resize:vertical" placeholder="Lütfen mesajınızı detaylıca yazınız..." required></textarea>
+        </div>
+        <button type="submit" id="contactSubmitBtn" class="btn" style="width:100%;padding:10px;font-size:14px;margin-top:8px">Gönder</button>
       </form>
     </div>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="public/js/app.js?v=9"></script>
+  <script>
+    function updateContactFormState() {
+      const typeEl = document.getElementById('contactType');
+      const warnEl = document.getElementById('contactAuthWarning');
+      const nameEl = document.getElementById('contactName');
+      const emailEl = document.getElementById('contactEmail');
+      const msgEl = document.getElementById('contactMessage');
+      const submitBtn = document.getElementById('contactSubmitBtn');
+      if (!typeEl) return;
+
+      const user = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
+      const isLogged = !!(user && user.isLoggedIn);
+      const isDmca = typeEl.value === 'dmca';
+      const locked = !isDmca && !isLogged;
+
+      warnEl.style.display = locked ? 'block' : 'none';
+      nameEl.disabled = locked;
+      emailEl.disabled = locked;
+      msgEl.disabled = locked;
+      submitBtn.disabled = locked;
+      submitBtn.style.opacity = locked ? '0.5' : '1';
+      submitBtn.style.cursor = locked ? 'not-allowed' : 'pointer';
+
+      if (isLogged) {
+        if (!nameEl.value && user.name) nameEl.value = user.name;
+        if (!emailEl.value && user.email) emailEl.value = user.email;
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const typeEl = document.getElementById('contactType');
+      const formEl = document.getElementById('contactForm');
+
+      typeEl.addEventListener('change', updateContactFormState);
+      updateContactFormState();
+      setTimeout(updateContactFormState, 700);
+
+      formEl.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const user = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
+        const isLogged = !!(user && user.isLoggedIn);
+        if (typeEl.value !== 'dmca' && !isLogged) {
+          if (typeof openLoginModal === 'function') openLoginModal();
+          return;
+        }
+        alert('Mesajınız başarıyla iletildi.');
+        formEl.reset();
+        updateContactFormState();
+      });
+    });
+  </script>
 </body>
 </html>
