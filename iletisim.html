@@ -69,12 +69,7 @@
         ✅ Mesajınız başarıyla iletildi! En kısa sürede dönüş yapılacaktır.
       </div>
 
-      <form id="contactForm" action="https://formsubmit.co/beratakkurt346@gmail.com" method="POST">
-        <input type="hidden" name="_subject" id="hiddenSubject" value="CinePalto İletişim Bildirimi">
-        <input type="hidden" name="_template" value="table">
-        <input type="hidden" name="_captcha" value="false">
-        <input type="hidden" name="_next" value="https://gogolunpaltosu.xyz/iletisim.html?gonderildi=1">
-
+      <form id="contactForm">
         <div class="filter-group">
           <label for="contactType">Bildirim Türü</label>
           <select id="contactType" name="Bildirim_Turu" class="form-select">
@@ -154,18 +149,57 @@
       updateContactFormState();
       setTimeout(updateContactFormState, 700);
 
-      formEl.addEventListener('submit', (e) => {
+      formEl.addEventListener('submit', async (e) => {
+        e.preventDefault();
         const user = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
         const isLogged = !!(user && user.isLoggedIn);
         if (typeEl.value !== 'dmca' && !isLogged) {
-          e.preventDefault();
           if (typeof openLoginModal === 'function') openLoginModal();
           return;
         }
-        const typeText = typeEl.options[typeEl.selectedIndex].text;
-        document.getElementById('hiddenSubject').value = `CinePalto İletişim: ${typeText}`;
+
         const submitBtn = document.getElementById('contactSubmitBtn');
+        const banner = document.getElementById('contactSuccessBanner');
+        const nameVal = document.getElementById('contactName').value.trim();
+        const emailVal = document.getElementById('contactEmail').value.trim();
+        const msgVal = document.getElementById('contactMessage').value.trim();
+        const typeText = typeEl.options[typeEl.selectedIndex].text;
+
+        if (banner) banner.style.display = 'none';
+        submitBtn.disabled = true;
         submitBtn.textContent = 'Gönderiliyor...';
+
+        try {
+          const res = await fetch('https://api.web3forms.com/submit', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+              access_key: 'cc2c9382-b431-46ea-a6b9-3360e1b25167',
+              subject: `CinePalto İletişim: ${typeText}`,
+              from_name: nameVal,
+              email: emailVal,
+              Bildirim_Turu: typeText,
+              Uye_Durumu: isLogged ? `Üye (${user.email})` : 'Ziyaretçi (DMCA)',
+              message: msgVal
+            })
+          });
+          const data = await res.json();
+          if (res.ok && data.success) {
+            if (banner) banner.style.display = 'block';
+            formEl.reset();
+          } else {
+            alert('Gönderim hatası: ' + (data.message || 'Lütfen tekrar deneyin.'));
+          }
+        } catch (err) {
+          alert('Bağlantı hatası! Lütfen tekrar deneyin.');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Gönder';
+          updateContactFormState();
+        }
       });
     });
   </script>
