@@ -912,6 +912,22 @@ function openMovieFormModal(movie = null) {
               <label>Özet</label>
               <textarea id="adm_summary" class="form-input" style="min-height:80px" placeholder="Film konusu..."></textarea>
             </div>
+            <div style="border-top:1px solid var(--line);padding-top:14px;margin-top:8px">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                <div class="filter-group" style="margin-bottom:10px">
+                  <label>Varsayılan Player Adı (Opsiyonel)</label>
+                  <input type="text" id="adm_player_name" class="form-input" placeholder="Örn: VidMoly, CinePlayer">
+                </div>
+                <div class="filter-group" style="margin-bottom:10px">
+                  <label>Embed Dosyası Yükle</label>
+                  <input type="file" id="adm_embed_file" accept=".txt,.html,.htm" class="form-input" style="padding:6px 10px;font-size:12px" onchange="readEmbedFileInto(this, 'adm_embed')">
+                </div>
+              </div>
+              <div class="filter-group">
+                <label>Embed Kodu veya Video URL (Opsiyonel)</label>
+                <textarea id="adm_embed" class="form-input" style="min-height:68px;font-family:monospace;font-size:12px" placeholder='<iframe src="https://..."></iframe> veya https://...'></textarea>
+              </div>
+            </div>
             <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px">
               <button type="button" class="btn g" onclick="closeMovieFormModal()">İptal</button>
               <button type="submit" class="btn">Kaydet</button>
@@ -938,6 +954,9 @@ function openMovieFormModal(movie = null) {
     document.getElementById('adm_director').value = movie.director || '';
     document.getElementById('adm_poster').value = movie.poster;
     document.getElementById('adm_summary').value = movie.summary;
+    const firstEmbed = (movie.sources || []).find(s => s && s.embed);
+    document.getElementById('adm_player_name').value = firstEmbed ? firstEmbed.name : '';
+    document.getElementById('adm_embed').value = firstEmbed ? firstEmbed.embed : '';
   } else {
     document.getElementById('admModalTitle').textContent = "⚡ Yeni Film Ekle";
     document.getElementById('admMovieForm').reset();
@@ -967,21 +986,40 @@ function saveMovieFormSubmit(e) {
   const director = document.getElementById('adm_director').value.trim();
   const poster = document.getElementById('adm_poster').value.trim();
   const summary = document.getElementById('adm_summary').value.trim();
+  const playerName = (document.getElementById('adm_player_name')?.value || '').trim() || 'CinePlayer';
+  const embedCode = (document.getElementById('adm_embed')?.value || '').trim();
+  const cleanRes = (quality || '1080p').replace(/\s*(Full\s*HD|FHD|HD|SD)/gi, '').trim() || '1080p';
 
   if (idVal) {
     const id = parseInt(idVal);
     const idx = MOVIES.findIndex(m => m.id === id);
     if (idx !== -1) {
+      const existingSources = Array.isArray(MOVIES[idx].sources) ? [...MOVIES[idx].sources] : [];
+      if (embedCode) {
+        const embedIdx = existingSources.findIndex(s => s && s.embed);
+        const newSource = { id: Date.now(), name: playerName, res: cleanRes, lang: 'all', embed: embedCode };
+        if (embedIdx !== -1) existingSources[embedIdx] = { ...existingSources[embedIdx], ...newSource };
+        else existingSources.unshift(newSource);
+      }
       MOVIES[idx] = {
         ...MOVIES[idx],
         slug: slugify(origTitle || title),
-        title, originalTitle: origTitle, year, duration, imdb, quality, lang, genres, director, poster, summary
+        title, originalTitle: origTitle, year, duration, imdb, quality, lang, genres, director, poster, summary,
+        sources: existingSources
       };
       saveMovies(MOVIES);
       showToast('Film bilgileri başarıyla güncellendi!', 'success', true);
     }
   } else {
     const newId = Date.now();
+    const defaultSources = [
+      { name: "CinePlayer", res: "1080p", lang },
+      { name: "StreamVIP", res: "720p", lang },
+      { name: "FastCDN", res: "480p", lang }
+    ];
+    if (embedCode) {
+      defaultSources.unshift({ id: Date.now(), name: playerName, res: cleanRes, lang: 'all', embed: embedCode });
+    }
     const newMovie = {
       id: newId,
       slug: slugify(origTitle || title),
@@ -1001,10 +1039,7 @@ function saveMovieFormSubmit(e) {
       featured: false,
       trending: true,
       editorPick: false,
-      sources: [
-        { name: "CinePlayer (1080p)", lang },
-        { name: "FastStream (720p)", lang }
-      ]
+      sources: defaultSources
     };
     MOVIES.unshift(newMovie);
     saveMovies(MOVIES);
@@ -1013,6 +1048,238 @@ function saveMovieFormSubmit(e) {
 
   closeMovieFormModal();
   location.reload();
+}
+
+// --- PLAYER & EMBED KODU YÖNETİMİ ---
+function escapeHtmlStr(str) {
+  return String(str || '').replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+}
+
+function readEmbedFileInto(fileInput, targetTextareaId) {
+  const file = fileInput && fileInput.files && fileInput.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const target = document.getElementById(targetTextareaId);
+    if (target) target.value = String(reader.result || '').trim();
+    showToast(`"${file.name}" dosyası yüklendi.`, 'info');
+  };
+  reader.readAsText(file);
+}
+
+function parseEmbedSource(rawInput) {
+  const raw = String(rawInput || '').trim();
+  if (!raw) return null;
+  let url = '';
+  const srcMatch = raw.match(/src\s*=\s*["']([^"']+)["']/i);
+  if (srcMatch) {
+    url = srcMatch[1].trim();
+  } else if (/^https?:\/\//i.test(raw)) {
+    url = raw;
+  } else if (raw.startsWith('//')) {
+    url = 'https:' + raw;
+  }
+  if (!/^https?:\/\//i.test(url)) return null;
+  const isDirectVideo = /\.(mp4|webm|m3u8)(\?.*)?$/i.test(url) || /<video\b/i.test(raw);
+  return { type: isDirectVideo ? 'video' : 'iframe', url };
+}
+
+function renderEmbedPlayerHtml(rawEmbed) {
+  const parsed = parseEmbedSource(rawEmbed);
+  if (!parsed) return '';
+  const safeUrl = escapeHtmlStr(parsed.url);
+  if (parsed.type === 'video') {
+    return `<video controls autoplay playsinline style="width:100%;height:100%;background:#000;display:block" src="${safeUrl}"></video>`;
+  }
+  return `<iframe src="${safeUrl}" frameborder="0" allowfullscreen allow="autoplay; fullscreen; picture-in-picture; encrypted-media" referrerpolicy="no-referrer-when-downgrade" style="width:100%;height:100%;border:0;display:block"></iframe>`;
+}
+
+function getMoviePlayers(movie, langFilter = null) {
+  const defaults = [
+    { id: 'def-1', name: 'CinePlayer', res: '1080p', lang: 'all', embed: '', isCustom: false },
+    { id: 'def-2', name: 'StreamVIP', res: '720p', lang: 'all', embed: '', isCustom: false },
+    { id: 'def-3', name: 'FastCDN', res: '480p', lang: 'all', embed: '', isCustom: false }
+  ];
+  if (!movie || !Array.isArray(movie.sources) || movie.sources.length === 0) {
+    return defaults;
+  }
+  const customEmbeds = movie.sources
+    .map((s, idx) => {
+      if (!s || !s.embed) return null;
+      return {
+        id: s.id || `src-${idx}`,
+        name: s.name || `Player ${idx + 1}`,
+        res: s.res || '1080p',
+        lang: s.lang || 'all',
+        embed: s.embed,
+        isCustom: true
+      };
+    })
+    .filter(Boolean)
+    .filter(s => !langFilter || s.lang === 'all' || s.lang === langFilter);
+
+  return customEmbeds.length ? [...customEmbeds, ...defaults] : defaults;
+}
+
+function addMoviePlayer(movieId, { name, res, lang, embed }) {
+  const idx = MOVIES.findIndex(m => m.id === movieId);
+  if (idx === -1) return null;
+  if (!Array.isArray(MOVIES[idx].sources)) MOVIES[idx].sources = [];
+  const newPlayer = {
+    id: Date.now(),
+    name: (name || 'Özel Player').trim(),
+    res: res || '1080p',
+    lang: lang || 'all',
+    embed: (embed || '').trim()
+  };
+  MOVIES[idx].sources.unshift(newPlayer);
+  saveMovies(MOVIES);
+  return newPlayer;
+}
+
+function deleteMoviePlayer(movieId, playerId) {
+  const idx = MOVIES.findIndex(m => m.id === movieId);
+  if (idx === -1 || !Array.isArray(MOVIES[idx].sources)) return;
+  MOVIES[idx].sources = MOVIES[idx].sources.filter(s => String(s.id) !== String(playerId));
+  saveMovies(MOVIES);
+}
+
+let _playerModalOnSaved = null;
+
+function renderExistingPlayersInModal(movie) {
+  const listEl = document.getElementById('ply_existing_list');
+  if (!listEl) return;
+  const custom = (movie.sources || []).filter(s => s && s.embed);
+  if (!custom.length) {
+    listEl.innerHTML = `<div style="font-size:12px;color:var(--mut);padding:8px 0">Henüz özel embed player eklenmemiş.</div>`;
+    return;
+  }
+  listEl.innerHTML = custom.map(s => `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:var(--input-bg);border:1px solid var(--line);border-radius:8px;margin-bottom:6px;font-size:12.5px">
+      <div style="min-width:0;flex:1">
+        <b>${escapeHtmlStr(s.name)}</b>
+        <span class="badge gold" style="margin-left:6px;font-size:10.5px">${escapeHtmlStr(s.res || '1080p')}</span>
+        <span style="color:var(--mut);font-size:11px;margin-left:6px">${s.lang === 'dublaj' ? 'Dublaj' : s.lang === 'altyazi' ? 'Altyazı' : s.lang === 'yerli' ? 'Yerli' : 'Tüm Diller'}</span>
+      </div>
+      <button type="button" onclick="handleDeletePlayerInModal(${movie.id}, '${s.id}')" class="btn" style="background:#dc2626;padding:4px 9px;font-size:11px">🗑️</button>
+    </div>
+  `).join('');
+}
+
+function handleDeletePlayerInModal(movieId, playerId) {
+  deleteMoviePlayer(movieId, playerId);
+  const movie = MOVIES.find(m => m.id === movieId);
+  if (movie) renderExistingPlayersInModal(movie);
+  showToast('Player kaldırıldı.', 'info');
+  if (typeof _playerModalOnSaved === 'function') _playerModalOnSaved(null);
+}
+
+function openAddPlayerModal(movieId, defaultLang = 'altyazi', onSaved = null) {
+  const movie = MOVIES.find(m => m.id === movieId);
+  if (!movie) return;
+  _playerModalOnSaved = onSaved;
+
+  let modal = document.getElementById('addPlayerModal');
+  if (!modal) {
+    const html = `
+      <div id="addPlayerModal" style="position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(6px)">
+        <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;padding:24px;box-shadow:var(--shadow)">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:12px">
+            <div>
+              <h3 style="font-size:17px;font-weight:800;color:var(--tx)">🎬 Player / Embed Kodu Ekle</h3>
+              <span id="ply_movie_title" style="font-size:12px;color:var(--mut)"></span>
+            </div>
+            <button type="button" onclick="closeAddPlayerModal()" style="background:none;border:0;color:var(--mut);font-size:22px;cursor:pointer">×</button>
+          </div>
+
+          <div style="margin-bottom:16px">
+            <label style="display:block;font-size:12px;font-weight:800;color:var(--mut);margin-bottom:6px">Kayıtlı Embed Playerlar</label>
+            <div id="ply_existing_list"></div>
+          </div>
+
+          <form id="addPlayerForm" onsubmit="saveAddPlayerSubmit(event)" style="border-top:1px solid var(--line);padding-top:14px">
+            <input type="hidden" id="ply_movie_id">
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+              <div class="filter-group" style="margin-bottom:12px">
+                <label>Player Adı</label>
+                <input type="text" id="ply_name" class="form-input" required placeholder="Örn: VidMoly">
+              </div>
+              <div class="filter-group" style="margin-bottom:12px">
+                <label>Kalite</label>
+                <select id="ply_res" class="form-select">
+                  <option value="1080p">1080p</option>
+                  <option value="720p">720p</option>
+                  <option value="480p">480p</option>
+                </select>
+              </div>
+              <div class="filter-group" style="margin-bottom:12px">
+                <label>Dil</label>
+                <select id="ply_lang" class="form-select">
+                  <option value="altyazi">Altyazı</option>
+                  <option value="dublaj">Dublaj</option>
+                  <option value="yerli">Yerli</option>
+                  <option value="all">Tümü</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="filter-group" style="margin-bottom:10px">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                <label style="margin-bottom:0">Embed Kodu veya Video URL</label>
+                <label for="ply_file_input" class="btn g" style="padding:4px 10px;font-size:11.5px;cursor:pointer;margin:0">📁 Dosyadan Yükle</label>
+                <input type="file" id="ply_file_input" accept=".txt,.html,.htm" style="display:none" onchange="readEmbedFileInto(this, 'ply_embed')">
+              </div>
+              <textarea id="ply_embed" class="form-input" required style="min-height:92px;font-family:monospace;font-size:12px" placeholder='<iframe src="https://..." allowfullscreen></iframe> veya https://...'></textarea>
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px">
+              <button type="button" class="btn g" onclick="closeAddPlayerModal()">Kapat</button>
+              <button type="submit" class="btn">Player Ekle</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    `;
+    document.body.insertAdjacentHTML('beforeend', html);
+    modal = document.getElementById('addPlayerModal');
+  }
+
+  document.getElementById('addPlayerForm').reset();
+  document.getElementById('ply_movie_id').value = movie.id;
+  document.getElementById('ply_movie_title').textContent = `${movie.title} (${movie.year})`;
+  document.getElementById('ply_lang').value = defaultLang || 'altyazi';
+  renderExistingPlayersInModal(movie);
+  modal.style.display = 'flex';
+}
+
+function closeAddPlayerModal() {
+  const modal = document.getElementById('addPlayerModal');
+  if (modal) modal.style.display = 'none';
+}
+
+function saveAddPlayerSubmit(e) {
+  e.preventDefault();
+  const movieId = parseInt(document.getElementById('ply_movie_id').value, 10);
+  const name = document.getElementById('ply_name').value.trim();
+  const res = document.getElementById('ply_res').value;
+  const lang = document.getElementById('ply_lang').value;
+  const embed = document.getElementById('ply_embed').value.trim();
+
+  if (!parseEmbedSource(embed)) {
+    showToast('Geçerli bir iframe embed kodu veya https:// video bağlantısı girin.', 'error');
+    return;
+  }
+
+  const created = addMoviePlayer(movieId, { name, res, lang, embed });
+  if (!created) return;
+
+  showToast(`${created.name} (${created.res}) player eklendi!`, 'success');
+  closeAddPlayerModal();
+  if (typeof _playerModalOnSaved === 'function') {
+    _playerModalOnSaved(created);
+  }
 }
 
 function renderAuthHeader() {
