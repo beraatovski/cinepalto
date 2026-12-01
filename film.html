@@ -231,6 +231,68 @@
       color: var(--tx);
     }
 
+    /* Spoiler Korumalı Yorum Stilleri */
+    .spoiler-toggle-btn {
+      background: var(--input-bg);
+      border: 1px solid var(--line);
+      color: var(--mut);
+      padding: 8px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    .spoiler-toggle-btn:hover {
+      border-color: var(--ac);
+      color: var(--tx);
+    }
+    .spoiler-toggle-btn.active {
+      background: rgba(229, 9, 20, 0.18);
+      border-color: var(--ac);
+      color: #ff5252;
+    }
+    .spoiler-box {
+      position: relative;
+      margin-top: 6px;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .spoiler-text-hidden {
+      filter: blur(7px);
+      user-select: none;
+      -webkit-user-select: none;
+      pointer-events: none;
+      opacity: 0.45;
+      transition: filter 0.2s, opacity 0.2s;
+    }
+    .spoiler-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(10, 10, 10, 0.35);
+      z-index: 2;
+    }
+    .spoiler-reveal-btn {
+      background: var(--ac);
+      color: #fff;
+      border: 0;
+      padding: 7px 14px;
+      border-radius: 20px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+    .spoiler-reveal-btn:hover {
+      opacity: 0.92;
+    }
+
     @media (max-width: 760px) {
       .about-hero-inner {
         grid-template-columns: 1fr;
@@ -376,7 +438,8 @@
       </div>
       <div style="background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:20px">
         <textarea id="commentInput" style="width:100%;min-height:80px;background:var(--input-bg);border:1px solid var(--line);border-radius:6px;padding:10px;color:var(--tx);font-family:inherit;font-size:13.5px;outline:none;resize:vertical;margin-bottom:10px" placeholder="Film hakkında yorumunuzu paylaşın…"></textarea>
-        <div style="display:flex;justify-content:flex-end">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+          <button type="button" id="spoilerToggleBtn" class="spoiler-toggle-btn" aria-pressed="false">⚠️ Spoiler İçeriyor</button>
           <button class="btn" id="postCommentBtn">Yorum Yap</button>
         </div>
       </div>
@@ -531,8 +594,25 @@
       const similar = MOVIES.filter(m => m.id !== movie.id && m.genres.some(g => movie.genres.includes(g))).slice(0, 6);
       document.getElementById('similarMoviesGrid').innerHTML = (similar.length ? similar : MOVIES.slice(0, 6)).map(m => renderMovieCard(m)).join('');
 
-      // Gerçek Dinamik Yorumlar
+      // Gerçek Dinamik Yorumlar + Spoiler Koruması
       const commentStorageKey = `cine_comments_${movie.id}`;
+      let isSpoilerMarked = false;
+      const spoilerBtn = document.getElementById('spoilerToggleBtn');
+      spoilerBtn.addEventListener('click', () => {
+        isSpoilerMarked = !isSpoilerMarked;
+        spoilerBtn.classList.toggle('active', isSpoilerMarked);
+        spoilerBtn.setAttribute('aria-pressed', String(isSpoilerMarked));
+        spoilerBtn.textContent = isSpoilerMarked ? '✓ ⚠️ Spoiler İşaretlendi' : '⚠️ Spoiler İçeriyor';
+      });
+
+      function escapeCommentHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
       function loadComments() {
         try { return JSON.parse(localStorage.getItem(commentStorageKey) || '[]'); } catch(e) { return []; }
       }
@@ -544,16 +624,38 @@
           listEl.innerHTML = `<div style="padding:20px;text-align:center;color:var(--mut);font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:8px">Bu film için henüz yorum yapılmamış. İlk yorumu siz yazın!</div>`;
           return;
         }
-        listEl.innerHTML = comments.map(c => `
-          <div style="background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px">
-            <div style="display:flex;justify-content:space-between;margin-bottom:6px">
-              <span style="font-weight:700;font-size:13.5px;color:var(--ac)">👤 ${c.author}</span>
-              <span style="font-size:11.5px;color:var(--mut)">${c.time}</span>
+        listEl.innerHTML = comments.map((c, idx) => {
+          const safeText = escapeCommentHtml(c.text);
+          const safeAuthor = escapeCommentHtml(c.author);
+          const spoilerTag = c.isSpoiler ? `<span class="badge red" style="margin-left:8px;font-size:10px">⚠️ SPOİLER</span>` : '';
+          const bodyHtml = c.isSpoiler
+            ? `<div class="spoiler-box" id="spBox_${idx}">
+                <p class="spoiler-text-hidden" id="spText_${idx}" style="font-size:13px;color:var(--tx);min-height:28px">${safeText}</p>
+                <div class="spoiler-overlay" id="spOverlay_${idx}">
+                  <button type="button" class="spoiler-reveal-btn" onclick="revealSpoilerComment(${idx})">👁️ Spoiler'ı Göster</button>
+                </div>
+              </div>`
+            : `<p style="font-size:13px;color:var(--tx)">${safeText}</p>`;
+
+          return `
+            <div style="background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px">
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px;align-items:center">
+                <span style="font-weight:700;font-size:13.5px;color:var(--ac)">👤 ${safeAuthor}${spoilerTag}</span>
+                <span style="font-size:11.5px;color:var(--mut)">${c.time}</span>
+              </div>
+              ${bodyHtml}
             </div>
-            <p style="font-size:13px;color:var(--tx)">${c.text}</p>
-          </div>
-        `).join('');
+          `;
+        }).join('');
       }
+
+      window.revealSpoilerComment = (idx) => {
+        const txt = document.getElementById(`spText_${idx}`);
+        const ov = document.getElementById(`spOverlay_${idx}`);
+        if (txt) txt.classList.remove('spoiler-text-hidden');
+        if (ov) ov.remove();
+      };
+
       renderComments();
 
       document.getElementById('postCommentBtn').onclick = () => {
@@ -563,9 +665,13 @@
         const user = getCurrentUser();
         const author = (user && user.isLoggedIn) ? user.name : 'Misafir';
         const comments = loadComments();
-        comments.unshift({ author, text: val, time: 'Az önce' });
+        comments.unshift({ author, text: val, time: 'Az önce', isSpoiler: isSpoilerMarked });
         localStorage.setItem(commentStorageKey, JSON.stringify(comments));
         input.value = '';
+        isSpoilerMarked = false;
+        spoilerBtn.classList.remove('active');
+        spoilerBtn.setAttribute('aria-pressed', 'false');
+        spoilerBtn.textContent = '⚠️ Spoiler İçeriyor';
         renderComments();
       };
     });
