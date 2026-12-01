@@ -1283,6 +1283,195 @@ function saveAddPlayerSubmit(e) {
   }
 }
 
+// --- OYUNCU YÖNETİMİ (SADECE ADMİN) ---
+let _castModalMovieId = null;
+let _castModalOnUpdated = null;
+
+function normalizeCastItem(item) {
+  if (typeof item === 'string') return { name: item, role: 'Oyuncu', photo: '' };
+  return {
+    name: (item && item.name) ? item.name : '',
+    role: (item && item.role) ? item.role : '',
+    photo: (item && item.photo) ? item.photo : ''
+  };
+}
+
+function renderCastListInModal(movie) {
+  const listEl = document.getElementById('cast_existing_list');
+  if (!listEl) return;
+  const cast = Array.isArray(movie.cast) ? movie.cast.map(normalizeCastItem) : [];
+  if (!cast.length) {
+    listEl.innerHTML = `<div style="font-size:12.5px;color:var(--mut);padding:8px 0">Bu filmde henüz oyuncu kaydı yok.</div>`;
+    return;
+  }
+  const photosMap = (typeof ACTOR_PHOTOS !== 'undefined') ? ACTOR_PHOTOS : {};
+  listEl.innerHTML = cast.map((actor, idx) => {
+    const thumb = actor.photo || photosMap[actor.name] || '';
+    const initials = (actor.name || '?').split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
+    const avatar = thumb
+      ? `<img src="${escapeHtmlStr(thumb)}" alt="${escapeHtmlStr(actor.name)}" referrerpolicy="no-referrer" style="width:34px;height:34px;border-radius:50%;object-fit:cover;flex-shrink:0" onerror="this.style.display='none'">`
+      : `<div style="width:34px;height:34px;border-radius:50%;background:var(--line);color:var(--tx);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0">${escapeHtmlStr(initials)}</div>`;
+    return `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;background:var(--input-bg);border:1px solid var(--line);border-radius:8px;margin-bottom:6px">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1">
+          ${avatar}
+          <div style="min-width:0">
+            <div style="font-size:13px;font-weight:700;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtmlStr(actor.name)}</div>
+            <div style="font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtmlStr(actor.role || 'Oyuncu')}</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-shrink:0">
+          <button type="button" onclick="editCastItemInModal(${idx})" class="btn g" style="padding:4px 9px;font-size:11.5px">✏️</button>
+          <button type="button" onclick="deleteCastItemInModal(${idx})" class="btn" style="background:#dc2626;padding:4px 9px;font-size:11.5px">🗑️</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openAdminCastModal(movieId, onUpdated = null) {
+  if (!isAdmin()) {
+    showToast('Bu işlem sadece admin üyeliği ile yapılabilir.', 'error');
+    return;
+  }
+  const movie = MOVIES.find(m => m.id === movieId);
+  if (!movie) return;
+  _castModalMovieId = movieId;
+  _castModalOnUpdated = onUpdated;
+
+  let modal = document.getElementById('adminCastModal');
+  if (!modal) {
+    const html = `
+      <div id="adminCastModal" style="position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(6px)">
+        <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;width:100%;max-width:540px;max-height:90vh;overflow-y:auto;padding:24px;box-shadow:var(--shadow)">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:12px">
+            <div>
+              <h3 style="font-size:17px;font-weight:800;color:var(--tx)">🎭 Oyuncu Yönetimi (Admin)</h3>
+              <span id="cast_movie_title" style="font-size:12px;color:var(--mut)"></span>
+            </div>
+            <button type="button" onclick="closeAdminCastModal()" style="background:none;border:0;color:var(--mut);font-size:22px;cursor:pointer">×</button>
+          </div>
+
+          <div style="margin-bottom:16px">
+            <label style="display:block;font-size:12px;font-weight:800;color:var(--mut);margin-bottom:6px">Mevcut Oyuncular</label>
+            <div id="cast_existing_list" style="max-height:240px;overflow-y:auto"></div>
+          </div>
+
+          <form id="adminCastForm" onsubmit="saveAdminCastSubmit(event)" style="border-top:1px solid var(--line);padding-top:14px">
+            <input type="hidden" id="cast_edit_idx" value="">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+              <div class="filter-group" style="margin-bottom:10px">
+                <label>Oyuncu Adı</label>
+                <input type="text" id="cast_name" class="form-input" required placeholder="Örn: Morgan Freeman">
+              </div>
+              <div class="filter-group" style="margin-bottom:10px">
+                <label>Rol / Karakter</label>
+                <input type="text" id="cast_role" class="form-input" placeholder="Örn: Red">
+              </div>
+            </div>
+            <div class="filter-group" style="margin-bottom:12px">
+              <label>Fotoğraf URL (Opsiyonel)</label>
+              <input type="url" id="cast_photo" class="form-input" placeholder="https://...">
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:10px">
+              <button type="button" id="cast_cancel_edit_btn" class="btn g" style="display:none" onclick="cancelCastEditInModal()">Düzenlemeyi İptal Et</button>
+              <button type="button" class="btn g" onclick="closeAdminCastModal()">Kapat</button>
+              <button type="submit" id="cast_submit_btn" class="btn">➕ Oyuncu Ekle</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    `;
+    document.body.insertAdjacentHTML('beforeend', html);
+    modal = document.getElementById('adminCastModal');
+  }
+
+  cancelCastEditInModal();
+  document.getElementById('cast_movie_title').textContent = `${movie.title} (${movie.year})`;
+  renderCastListInModal(movie);
+  modal.style.display = 'flex';
+}
+
+function closeAdminCastModal() {
+  const modal = document.getElementById('adminCastModal');
+  if (modal) modal.style.display = 'none';
+}
+
+function cancelCastEditInModal() {
+  const form = document.getElementById('adminCastForm');
+  if (form) form.reset();
+  const idxEl = document.getElementById('cast_edit_idx');
+  if (idxEl) idxEl.value = '';
+  const submitBtn = document.getElementById('cast_submit_btn');
+  if (submitBtn) submitBtn.textContent = '➕ Oyuncu Ekle';
+  const cancelBtn = document.getElementById('cast_cancel_edit_btn');
+  if (cancelBtn) cancelBtn.style.display = 'none';
+}
+
+function editCastItemInModal(idx) {
+  if (!isAdmin()) return;
+  const movie = MOVIES.find(m => m.id === _castModalMovieId);
+  if (!movie || !Array.isArray(movie.cast) || !movie.cast[idx]) return;
+  const actor = normalizeCastItem(movie.cast[idx]);
+  document.getElementById('cast_edit_idx').value = String(idx);
+  document.getElementById('cast_name').value = actor.name;
+  document.getElementById('cast_role').value = actor.role;
+  document.getElementById('cast_photo').value = actor.photo;
+  document.getElementById('cast_submit_btn').textContent = '💾 Oyuncuyu Güncelle';
+  document.getElementById('cast_cancel_edit_btn').style.display = 'inline-flex';
+}
+
+function deleteCastItemInModal(idx) {
+  if (!isAdmin()) {
+    showToast('Bu işlem sadece admin üyeliği ile yapılabilir.', 'error');
+    return;
+  }
+  const movieIdx = MOVIES.findIndex(m => m.id === _castModalMovieId);
+  if (movieIdx === -1 || !Array.isArray(MOVIES[movieIdx].cast)) return;
+  const removed = normalizeCastItem(MOVIES[movieIdx].cast[idx]);
+  MOVIES[movieIdx].cast.splice(idx, 1);
+  saveMovies(MOVIES);
+  cancelCastEditInModal();
+  renderCastListInModal(MOVIES[movieIdx]);
+  showToast(`"${removed.name}" oyuncusu silindi.`, 'info');
+  if (typeof _castModalOnUpdated === 'function') _castModalOnUpdated(MOVIES[movieIdx]);
+}
+
+function saveAdminCastSubmit(e) {
+  e.preventDefault();
+  if (!isAdmin()) {
+    showToast('Bu işlem sadece admin üyeliği ile yapılabilir.', 'error');
+    return;
+  }
+  const movieIdx = MOVIES.findIndex(m => m.id === _castModalMovieId);
+  if (movieIdx === -1) return;
+  if (!Array.isArray(MOVIES[movieIdx].cast)) MOVIES[movieIdx].cast = [];
+
+  const name = document.getElementById('cast_name').value.trim();
+  const role = document.getElementById('cast_role').value.trim();
+  const photo = document.getElementById('cast_photo').value.trim();
+  if (!name) return;
+
+  const editIdxRaw = document.getElementById('cast_edit_idx').value;
+  const actorObj = { name, role, photo };
+
+  if (editIdxRaw !== '') {
+    const editIdx = parseInt(editIdxRaw, 10);
+    if (!Number.isNaN(editIdx) && MOVIES[movieIdx].cast[editIdx] !== undefined) {
+      MOVIES[movieIdx].cast[editIdx] = actorObj;
+      showToast(`"${name}" güncellendi.`, 'success');
+    }
+  } else {
+    MOVIES[movieIdx].cast.unshift(actorObj);
+    showToast(`"${name}" oyuncu olarak eklendi.`, 'success');
+  }
+
+  saveMovies(MOVIES);
+  cancelCastEditInModal();
+  renderCastListInModal(MOVIES[movieIdx]);
+  if (typeof _castModalOnUpdated === 'function') _castModalOnUpdated(MOVIES[movieIdx]);
+}
+
 function renderAuthHeader() {
   const user = getCurrentUser();
   const area = document.getElementById('authArea');
