@@ -210,7 +210,13 @@
     let genreMatchMode = 'or';
 
     function parseDurationMinutes(dur) {
-      const m = parseInt(String(dur || '').replace(/\D/g, ''), 10);
+      const str = String(dur || '');
+      const hMatch = str.match(/(\d+)\s*s/i);
+      const mMatch = str.match(/(\d+)\s*dk/i);
+      if (hMatch || mMatch) {
+        return (hMatch ? parseInt(hMatch[1], 10) * 60 : 0) + (mMatch ? parseInt(mMatch[1], 10) : 0);
+      }
+      const m = parseInt(str.replace(/\D/g, ''), 10);
       return isNaN(m) ? 0 : m;
     }
 

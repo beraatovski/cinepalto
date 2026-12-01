@@ -214,7 +214,7 @@
               <img src="${m.poster}" alt="${m.title}" loading="lazy" referrerpolicy="no-referrer">
               <div class="top100-row-info">
                 <h3>${m.title} <span style="font-weight:400;color:var(--mut);font-size:13px">(${m.originalTitle || ''})</span></h3>
-                <p>${m.year} • ${m.duration} • ${m.director} • ${m.genres.join(', ')}</p>
+                <p>${m.year} • ${formatDuration(m.duration)} • ${m.director} • ${m.genres.join(', ')}</p>
               </div>
               <div class="top100-row-meta">
                 <span class="badge" style="background:#222;color:#fff">${qualityLabel}</span>
