@@ -219,10 +219,12 @@
           </button>
           <div class="alt-dropdown-menu" id="altDropdownMenu"></div>
         </div>
+        <button type="button" id="openAddPlayerBtn" class="p-tab-btn" title="Embed kodu ile player ekle">➕ Alternatif Ekle</button>
       </div>
 
       <!-- Video Oynatıcı -->
       <div class="player-wrapper" id="playerWrap" style="border-radius:0;border:0">
+        <div id="playerEmbedContainer" style="display:none;width:100%;height:100%"></div>
         <div class="player-mock-ui" id="playerMock">
           <div style="display:flex;justify-content:space-between;align-items:center;color:#fff">
             <div>
@@ -279,7 +281,7 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="public/js/app.js?v=14"></script>
+  <script src="public/js/app.js?v=15"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(window.location.search);
@@ -337,23 +339,73 @@
       }
       document.getElementById('langTabsSlot').innerHTML = langTabsHtml;
 
-      // Alt Alta Açılır Alternatifler Menüsü
-      const players = [
-        { name: "CinePlayer", res: "1080p" },
-        { name: "StreamVIP", res: "720p" },
-        { name: "FastCDN", res: "480p" }
-      ];
+      // Alt Alta Açılır Alternatifler Menüsü & Embed Player
       const menuEl = document.getElementById('altDropdownMenu');
       const altBtn = document.getElementById('altDropdownBtn');
       const altLabel = document.getElementById('altActiveLabel');
-      altLabel.textContent = `Alternatifler (${players.length})`;
+      const playerMockEl = document.getElementById('playerMock');
+      const embedContainerEl = document.getElementById('playerEmbedContainer');
+      let players = [];
 
-      menuEl.innerHTML = players.map((p, i) => `
-        <button type="button" class="alt-item ${i === 0 ? 'active' : ''}" onclick="selectAlternative(this, '${p.name}', '${p.res}')">
-          <span>${p.name}</span>
-          <span class="alt-item-res">${p.res}</span>
-        </button>
-      `).join('');
+      function applyPlayerSource(playerObj) {
+        if (!playerObj) return;
+        document.getElementById('playerQualityBadge').textContent = playerObj.res || '1080p';
+        document.getElementById('playerResBtn').textContent = `⚙ ${playerObj.res || '1080p'}`;
+        if (playerObj.embed) {
+          const embedHtml = renderEmbedPlayerHtml(playerObj.embed);
+          if (embedHtml) {
+            embedContainerEl.innerHTML = embedHtml;
+            embedContainerEl.style.display = 'block';
+            playerMockEl.style.display = 'none';
+            return;
+          }
+        }
+        embedContainerEl.innerHTML = '';
+        embedContainerEl.style.display = 'none';
+        playerMockEl.style.display = 'flex';
+      }
+
+      function renderAlternatives(selectedIdx = 0) {
+        const latestMovie = MOVIES.find(m => m.id === movie.id) || movie;
+        players = getMoviePlayers(latestMovie, dilParam);
+        const safeIdx = Math.min(Math.max(selectedIdx, 0), players.length - 1);
+        altLabel.textContent = players[safeIdx]?.isCustom
+          ? `${players[safeIdx].name} (${players[safeIdx].res})`
+          : `Alternatifler (${players.length})`;
+
+        menuEl.innerHTML = players.map((p, i) => `
+          <button type="button" class="alt-item ${i === safeIdx ? 'active' : ''}" onclick="selectAlternative(${i})">
+            <span>${escapeHtmlStr(p.name)}</span>
+            <span class="alt-item-res">${escapeHtmlStr(p.res)}</span>
+          </button>
+        `).join('') + `
+          <button type="button" class="alt-item" id="altMenuAddBtn" style="color:var(--ac);font-weight:700">
+            <span>➕ Alternatif Ekle</span>
+          </button>
+        `;
+
+        const menuAddBtn = document.getElementById('altMenuAddBtn');
+        if (menuAddBtn) {
+          menuAddBtn.onclick = (e) => {
+            e.stopPropagation();
+            menuEl.classList.remove('open');
+            triggerAddPlayer();
+          };
+        }
+
+        applyPlayerSource(players[safeIdx]);
+      }
+
+      function triggerAddPlayer() {
+        openAddPlayerModal(movie.id, dilParam, (created) => {
+          renderAlternatives(0);
+          if (created) {
+            altLabel.textContent = `${created.name} (${created.res})`;
+          }
+        });
+      }
+
+      document.getElementById('openAddPlayerBtn').addEventListener('click', triggerAddPlayer);
 
       altBtn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -365,15 +417,19 @@
         }
       });
 
-      window.selectAlternative = (btn, name, res) => {
-        document.querySelectorAll('.alt-item').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        document.getElementById('playerQualityBadge').textContent = res;
-        document.getElementById('playerResBtn').textContent = `⚙ ${res}`;
-        altLabel.textContent = `${name} (${res})`;
+      window.selectAlternative = (idx) => {
+        const p = players[idx];
+        if (!p) return;
+        document.querySelectorAll('.alt-item').forEach((b, i) => {
+          b.classList.toggle('active', i === idx);
+        });
+        altLabel.textContent = `${p.name} (${p.res})`;
         menuEl.classList.remove('open');
-        showToast(`${name} (${res}) kaynağına geçildi.`, 'info');
+        applyPlayerSource(p);
+        showToast(`${p.name} (${p.res}) kaynağına geçildi.`, 'info');
       };
+
+      renderAlternatives(0);
 
       // Listem Butonu
       const watchBtn = document.getElementById('toggleWatchlistBtn');
