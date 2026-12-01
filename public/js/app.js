@@ -27,6 +27,15 @@ function getMovieUrl(movie) {
   return `/hakkinda/${encodeURIComponent(slug)}`;
 }
 
+function getWatchUrl(movie, langType = 'dublaj') {
+  const slug = getMovieSlug(movie);
+  const dil = encodeURIComponent(langType);
+  if (typeof window !== 'undefined' && window.location && window.location.protocol === 'file:') {
+    return `izle.html?film=${encodeURIComponent(slug)}&dil=${dil}`;
+  }
+  return `/izle/${encodeURIComponent(slug)}?dil=${dil}`;
+}
+
 function formatDuration(dur) {
   const str = String(dur || '').trim();
   if (!str) return '';
