@@ -1,0 +1,257 @@
+﻿<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Film İzle - CinePalto</title>
+  <link rel="stylesheet" href="public/css/style.css">
+</head>
+<body>
+  <header>
+    <div class="w nav">
+      <a class="logo" href="index.html" aria-label="CinePalto Ana Sayfa">
+        <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true">
+          <defs>
+            <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ff3b47"/>
+              <stop offset="1" stop-color="#a30610"/>
+            </linearGradient>
+          </defs>
+          <rect x="1" y="1" width="38" height="38" rx="10" fill="url(#lg)"/>
+          <path d="M15 11.5v17l14-8.5z" fill="#fff"/>
+          <rect x="8" y="31" width="24" height="2.5" rx="1.25" fill="#fff" opacity=".9"/>
+          <rect x="8" y="31" width="14" height="2.5" rx="1.25" fill="#ffb400"/>
+        </svg>
+        <span>cine<b>palto</b><span style="font-size:15px;color:var(--mut);font-weight:600">.com</span></span>
+      </a>
+
+      <nav>
+        <a href="index.html">Ana Sayfa</a>
+        <a href="filmler.html">Filmler</a>
+        <a href="javascript:void(0)" id="nav_random">Rastgele</a>
+        <a href="topluluk.html">Topluluk</a>
+        <a href="iletisim.html">İletişim</a>
+      </nav>
+
+      <!-- Arama Çubuğu -->
+      <div class="search-wrap">
+        <input id="q" placeholder="Film veya yönetmen ara…" aria-label="Ara" autocomplete="off">
+        <button id="searchClrBtn" title="Temizle">×</button>
+        <button id="searchBtn" title="Ara" aria-label="Ara">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+        </button>
+        <div id="searchDropdown" class="search-dropdown"></div>
+      </div>
+
+      <button class="btn g" id="themeBtn" title="Tema Değiştir">🌙</button>
+
+      <div id="authArea">
+        <a href="profil.html" class="btn">
+          ⭐ Listem
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="w">
+    <!-- Breadcrumb -->
+    <div style="margin:16px 0 10px;font-size:12.5px;color:var(--tx-muted);display:flex;align-items:center;gap:6px">
+      <a href="index.html">Ana Sayfa</a> <span>›</span>
+      <a href="filmler.html">Filmler</a> <span>›</span>
+      <span id="breadcrumbTitle" style="color:var(--tx);font-weight:700">Film Adı</span>
+    </div>
+
+    <!-- Webteizle Video Oynatıcı Alanı -->
+    <section class="watch-container">
+      <div class="player-wrapper" id="playerWrap">
+        <div class="player-mock-ui" id="playerMock">
+          <div style="display:flex;justify-content:space-between;align-items:center;color:#fff">
+            <span id="playerMovieTitle" style="font-weight:800;font-size:15px">Dune: Part Two</span>
+            <span class="badge orange" id="playerQualityBadge">4K UHD HDR</span>
+          </div>
+
+          <div class="player-big-play" id="playTrigger" title="Filmi Başlat">▶</div>
+
+          <div style="display:flex;align-items:center;gap:14px;color:#fff;font-size:13px">
+            <button style="background:none;border:0;color:#fff;font-size:16px;cursor:pointer">⏯</button>
+            <span style="font-size:12px;color:#cbd5e1">00:45 / 02:46:00</span>
+            <div class="video-progress-bar"><div class="video-progress-fill"></div></div>
+            <button style="background:none;border:0;color:#fff;font-size:13px;cursor:pointer">🔊</button>
+            <button style="background:none;border:0;color:#fff;font-size:13px;cursor:pointer">⚙ 1080p</button>
+            <button style="background:none;border:0;color:#fff;font-size:15px;cursor:pointer">⛶</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Webteizle Alternatif Sunucu ve Araç Çubuğu -->
+      <div class="source-switcher-bar">
+        <div class="source-tabs" id="sourceTabs"></div>
+
+        <div style="display:flex;gap:8px">
+          <button class="btn g" id="toggleWatchlistBtn" style="font-size:12.5px">⭐ Listeme Ekle</button>
+          <button class="btn g" onclick="alert('Işıklar kapatıldı.');" style="font-size:12.5px">💡 Işıkları Kapat</button>
+          <button class="btn g" onclick="alert('Bildirim alındı.');" style="font-size:12.5px">⚠️ Hata Bildir</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Film Detayları İki Kolonlu Yerleşim -->
+    <section class="movie-detail-grid" id="details">
+      <!-- Sol Afiş ve Bilgi Kartı -->
+      <div class="detail-poster-wrap">
+        <img id="detailPoster" src="" alt="Film Afişi">
+        <div class="detail-meta-list">
+          <div class="detail-meta-row">
+            <b>Yönetmen:</b>
+            <span id="detailDirector">-</span>
+          </div>
+          <div class="detail-meta-row">
+            <b>Çıkış Yılı:</b>
+            <span id="detailYear">-</span>
+          </div>
+          <div class="detail-meta-row">
+            <b>Süre:</b>
+            <span id="detailDuration">-</span>
+          </div>
+          <div class="detail-meta-row">
+            <b>Ülke:</b>
+            <span id="detailCountry">-</span>
+          </div>
+          <div class="detail-meta-row">
+            <b>Dil Seçeneği:</b>
+            <span id="detailLang">-</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sağ Ana Bilgiler -->
+      <div class="detail-main-info">
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap">
+          <span class="badge gold" id="detailImdb">⭐ 8.6</span>
+          <span class="badge orange" id="detailQuality">4K UHD</span>
+          <span id="detailGenreBadges"></span>
+        </div>
+
+        <h1 id="detailTitle">Film Başlığı</h1>
+        <div class="original-title" id="detailOriginalTitle">Orijinal Başlık</div>
+
+        <h3 style="font-size:16px;font-weight:800;margin-bottom:8px;color:var(--tx)">Film Konusu & Özeti</h3>
+        <p style="font-size:14px;line-height:1.7;color:var(--tx);opacity:0.9;margin-bottom:24px" id="detailSummary">Film konusu burada yer alır...</p>
+
+        <h3 style="font-size:16px;font-weight:800;margin-bottom:10px;color:var(--tx)">Oyuncular</h3>
+        <div id="detailCast" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:30px"></div>
+
+        <!-- Benzer Filmler -->
+        <div class="sec-head" style="margin-top:20px">
+          <h2>Benzer Tavsiye Filmler</h2>
+        </div>
+        <div class="movie-grid" id="similarMoviesGrid" style="grid-template-columns:repeat(auto-fill, minmax(160px, 1fr))"></div>
+
+        <!-- Yorumlar -->
+        <div style="margin-top:40px;border-top:1px solid var(--line);padding-top:24px">
+          <div class="sec-head">
+            <h2>İzleyici Yorumları (3)</h2>
+          </div>
+          <div style="background:var(--card);border:1px solid var(--line);border-radius:var(--radius-sm);padding:18px;margin-bottom:20px">
+            <textarea id="commentInput" style="width:100%;min-height:80px;background:var(--bg-darker);border:1px solid var(--line);border-radius:4px;padding:10px;color:var(--tx);font-family:inherit;font-size:13.5px;outline:none;resize:vertical;margin-bottom:10px" placeholder="Film hakkında yorumunuzu paylaşın…"></textarea>
+            <div style="display:flex;justify-content:flex-end">
+              <button class="btn" id="postCommentBtn">Yorum Yap</button>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:12px" id="commentList">
+            <div style="background:var(--card);border:1px solid var(--line);border-radius:var(--radius-sm);padding:14px">
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+                <span style="font-weight:700;font-size:13.5px;color:var(--ac-orange)">👤 SinefilAhmet</span>
+                <span style="font-size:11.5px;color:var(--tx-muted)">2 saat önce</span>
+              </div>
+              <p style="font-size:13px;color:var(--tx)">Webteizle hızında akıyor, 4K sunucusu kusursuz. Teşekkürler CinePalto!</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="public/js/app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const movieId = parseInt(params.get('id')) || 1;
+      const movie = MOVIES.find(m => m.id === movieId) || MOVIES[0];
+
+      document.title = `${movie.title} (${movie.year}) Full HD Film İzle - CinePalto`;
+      document.getElementById('breadcrumbTitle').textContent = movie.title;
+      document.getElementById('playerMovieTitle').textContent = movie.title;
+      document.getElementById('playerQualityBadge').textContent = movie.quality;
+      document.getElementById('detailTitle').textContent = movie.title;
+      document.getElementById('detailOriginalTitle').textContent = movie.originalTitle;
+      document.getElementById('detailPoster').src = movie.poster;
+      document.getElementById('detailPoster').alt = movie.title;
+      document.getElementById('detailDirector').textContent = movie.director;
+      document.getElementById('detailYear').textContent = movie.year;
+      document.getElementById('detailDuration').textContent = movie.duration;
+      document.getElementById('detailCountry').textContent = movie.country;
+      document.getElementById('detailLang').textContent = movie.lang;
+      document.getElementById('detailImdb').textContent = `⭐ ${movie.imdb}`;
+      document.getElementById('detailQuality').textContent = movie.quality;
+      document.getElementById('detailSummary').textContent = movie.summary;
+
+      document.getElementById('detailGenreBadges').innerHTML = movie.genres.map(g => `
+        <span class="badge blue" style="margin-right:4px">${g}</span>
+      `).join('');
+
+      document.getElementById('detailCast').innerHTML = movie.cast.map(actor => `
+        <span style="background:var(--card);border:1px solid var(--line);padding:5px 12px;border-radius:4px;font-size:12.5px;font-weight:600">🎭 ${actor}</span>
+      `).join('');
+
+      const sourceTabs = document.getElementById('sourceTabs');
+      sourceTabs.innerHTML = movie.sources.map((src, i) => `
+        <button class="source-tab ${i === 0 ? 'active' : ''}" onclick="switchSource(this, '${src.name}')">
+          🎬 ${src.name} <span style="font-size:11px;opacity:0.8">(${src.lang})</span>
+        </button>
+      `).join('');
+
+      const watchBtn = document.getElementById('toggleWatchlistBtn');
+      function updateWatchBtn() {
+        const inList = isInWatchlist(movie.id);
+        watchBtn.textContent = inList ? '✓ Listemde' : '⭐ Listeme Ekle';
+        watchBtn.style.color = inList ? '#4ade80' : 'var(--tx)';
+      }
+      updateWatchBtn();
+      watchBtn.onclick = () => {
+        toggleWatchlist(movie.id);
+        updateWatchBtn();
+      };
+
+      const similar = MOVIES.filter(m => m.id !== movie.id && m.genres.some(g => movie.genres.includes(g))).slice(0, 4);
+      document.getElementById('similarMoviesGrid').innerHTML = (similar.length ? similar : MOVIES.slice(0, 4)).map(renderMovieCard).join('');
+
+      document.getElementById('postCommentBtn').onclick = () => {
+        const input = document.getElementById('commentInput');
+        const val = input.value.trim();
+        if (!val) return;
+        const newComment = `
+          <div style="background:var(--card);border:1px solid var(--line);border-radius:var(--radius-sm);padding:14px">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+              <span style="font-weight:700;font-size:13.5px;color:var(--ac-orange)">👤 Siz (Misafir)</span>
+              <span style="font-size:11.5px;color:var(--tx-muted)">Az önce</span>
+            </div>
+            <p style="font-size:13px;color:var(--tx)">${val}</p>
+          </div>
+        `;
+        document.getElementById('commentList').insertAdjacentHTML('afterbegin', newComment);
+        input.value = '';
+      };
+    });
+
+    function switchSource(btn, name) {
+      document.querySelectorAll('.source-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      alert(`"${name}" kaynağına geçiş yapıldı.`);
+    }
+  </script>
+</body>
+</html>

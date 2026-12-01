@@ -1,0 +1,355 @@
+﻿<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Film Filtreleme & Kategoriler - CinePalto</title>
+  <link rel="stylesheet" href="public/css/style.css">
+</head>
+<body>
+  <header>
+    <div class="w nav">
+      <a class="logo" href="index.html" aria-label="CinePalto Ana Sayfa">
+        <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true">
+          <defs>
+            <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ff3b47"/>
+              <stop offset="1" stop-color="#a30610"/>
+            </linearGradient>
+          </defs>
+          <rect x="1" y="1" width="38" height="38" rx="10" fill="url(#lg)"/>
+          <path d="M15 11.5v17l14-8.5z" fill="#fff"/>
+          <rect x="8" y="31" width="24" height="2.5" rx="1.25" fill="#fff" opacity=".9"/>
+          <rect x="8" y="31" width="14" height="2.5" rx="1.25" fill="#ffb400"/>
+        </svg>
+        <span>cine<b>palto</b><span style="font-size:15px;color:var(--mut);font-weight:600">.com</span></span>
+      </a>
+
+      <nav>
+        <a href="index.html">Ana Sayfa</a>
+        <a href="filmler.html" class="on">Filmler</a>
+        <a href="javascript:void(0)" id="nav_random">Rastgele</a>
+        <a href="topluluk.html">Topluluk</a>
+        <a href="iletisim.html">İletişim</a>
+      </nav>
+
+      <!-- Arama Çubuğu -->
+      <div class="search-wrap">
+        <input id="q" placeholder="Film veya yönetmen ara…" aria-label="Ara" autocomplete="off">
+        <button id="searchClrBtn" title="Temizle">×</button>
+        <button id="searchBtn" title="Ara" aria-label="Ara">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+        </button>
+        <div id="searchDropdown" class="search-dropdown"></div>
+      </div>
+
+      <button class="btn g" id="themeBtn" title="Tema Değiştir">🌙</button>
+
+      <div id="authArea">
+        <button onclick="openLoginModal()" class="btn">👤 Üye Girişi</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="w">
+    <div style="margin:22px 0 16px;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px">
+      <div>
+        <h1 style="font-size:24px;font-weight:800;margin-bottom:4px">Detaylı Film Filtreleme</h1>
+        <p style="color:var(--mut);font-size:13.5px">Tür, yıl, IMDb puanı, dil, ülke ve sıralama kriterlerine göre filmleri listeleyin.</p>
+      </div>
+    </div>
+
+    <!-- WEBTEİZLE /filtre TARZI ÜST FİLTRELEME KUTUSU -->
+    <section class="wt-filter-box">
+      <div class="wt-filter-head">
+        <h2>🎛️ Gelişmiş Film Filtresi</h2>
+        <button type="button" id="toggleFilterBoxBtn" class="btn g" style="padding:5px 12px;font-size:12px">Gizle ▲</button>
+      </div>
+
+      <form id="filterForm" onsubmit="return false;">
+        <div class="wt-filter-grid">
+          <div class="wt-field">
+            <label for="sortType">Sıralama Tipi</label>
+            <select id="sortType" class="form-select">
+              <option value="imdb">IMDb Puanı</option>
+              <option value="year">Yapım Yılı</option>
+              <option value="added">Eklenme Sırası</option>
+              <option value="title">Alfabetik (Ad)</option>
+              <option value="duration">Film Süresi</option>
+            </select>
+          </div>
+
+          <div class="wt-field">
+            <label for="sortDir">Sıralama Türü</label>
+            <select id="sortDir" class="form-select">
+              <option value="desc">Azalan (Yüksekten Düşüğe)</option>
+              <option value="asc">Artan (Düşükten Yükseğe)</option>
+            </select>
+          </div>
+
+          <div class="wt-field">
+            <label for="f_lang">Dil Seçeneği</label>
+            <select id="f_lang" class="form-select">
+              <option value="">Tümü (Dublaj & Altyazı)</option>
+              <option value="Türkçe Dublaj">Türkçe Dublaj</option>
+              <option value="Türkçe Altyazı">Türkçe Altyazılı</option>
+              <option value="Yerli Yapım">Yerli Film</option>
+            </select>
+          </div>
+
+          <div class="wt-field">
+            <label for="f_imdb">En Az IMDb Puanı</label>
+            <select id="f_imdb" class="form-select">
+              <option value="0">Tümü (Fark Etmez)</option>
+              <option value="9.0">⭐ 9.0 ve Üzeri</option>
+              <option value="8.5">⭐ 8.5 ve Üzeri</option>
+              <option value="8.0">⭐ 8.0 ve Üzeri</option>
+              <option value="7.5">⭐ 7.5 ve Üzeri</option>
+              <option value="7.0">⭐ 7.0 ve Üzeri</option>
+            </select>
+          </div>
+
+          <div class="wt-field">
+            <label for="f_country">Ülke</label>
+            <select id="f_country" class="form-select">
+              <option value="">Tüm Ülkeler</option>
+              <option value="ABD">🇺🇸 ABD</option>
+              <option value="Türkiye">🇹🇷 Türkiye</option>
+              <option value="Güney Kore">🇰🇷 Güney Kore</option>
+              <option value="Japonya">🇯🇵 Japonya</option>
+            </select>
+          </div>
+
+          <div class="wt-field">
+            <label>Yapım Yılı Aralığı</label>
+            <div style="display:flex;gap:6px">
+              <input type="number" id="f_min_year" class="form-input" placeholder="Min (2000)" min="1950" max="2030">
+              <input type="number" id="f_max_year" class="form-input" placeholder="Max (2026)" min="1950" max="2030">
+            </div>
+          </div>
+
+          <div class="wt-field">
+            <label for="f_quality">Çözünürlük</label>
+            <select id="f_quality" class="form-select">
+              <option value="">Tümü</option>
+              <option value="1080p">1080p</option>
+              <option value="720p">720p</option>
+              <option value="480p">480p</option>
+            </select>
+          </div>
+
+          <div class="wt-field">
+            <label for="f_keyword">Film Adı / Yönetmen</label>
+            <input type="text" id="f_keyword" class="form-input" placeholder="Örn: Dune, Nolan...">
+          </div>
+        </div>
+
+        <!-- Türler (Çoklu Seçim Hapları) -->
+        <div class="wt-genres-wrap">
+          <div class="wt-genres-header">
+            <span>Film Türleri (Çoklu Seçim)</span>
+            <div class="wt-match-mode" title="Seçilen türlerin eşleşme kuralı">
+              <button type="button" class="wt-mode-btn on" id="btnModeOr">VEYA (Herhangi Biri)</button>
+              <button type="button" class="wt-mode-btn" id="btnModeAnd">VE (Hepsi Birden)</button>
+            </div>
+          </div>
+
+          <div class="wt-genre-pills" id="genrePills">
+            <label class="wt-genre-pill"><input type="checkbox" value="Aksiyon"> Aksiyon</label>
+            <label class="wt-genre-pill"><input type="checkbox" value="Animasyon"> Animasyon</label>
+            <label class="wt-genre-pill"><input type="checkbox" value="Bilim Kurgu"> Bilim Kurgu</label>
+            <label class="wt-genre-pill"><input type="checkbox" value="Biyografi"> Biyografi</label>
+            <label class="wt-genre-pill"><input type="checkbox" value="Dram"> Dram</label>
+            <label class="wt-genre-pill"><input type="checkbox" value="Fantastik"> Fantastik</label>
+            <label class="wt-genre-pill"><input type="checkbox" value="Gerilim"> Gerilim</label>
+            <label class="wt-genre-pill"><input type="checkbox" value="Komedi"> Komedi</label>
+            <label class="wt-genre-pill"><input type="checkbox" value="Macera"> Macera</label>
+            <label class="wt-genre-pill"><input type="checkbox" value="Suç"> Suç</label>
+            <label class="wt-genre-pill"><input type="checkbox" value="Tarih"> Tarih</label>
+          </div>
+        </div>
+
+        <div class="wt-filter-actions">
+          <span id="resultCount" style="font-weight:700;font-size:13.5px;color:var(--tx)">0 Film Listeleniyor</span>
+          <div style="display:flex;gap:10px">
+            <button type="button" class="btn g" id="resetFilters">Temizle</button>
+            <button type="button" class="btn" id="applyFilters">Filmleri Filtrele</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- A-Z Alfabetik Bar -->
+    <div class="alphabet-bar" id="alphabetBar">
+      <button class="letter-btn on" data-letter="">Tümü</button>
+      <button class="letter-btn" data-letter="0-9">0-9</button>
+      <button class="letter-btn" data-letter="A">A</button><button class="letter-btn" data-letter="B">B</button><button class="letter-btn" data-letter="C">C</button><button class="letter-btn" data-letter="D">D</button><button class="letter-btn" data-letter="E">E</button><button class="letter-btn" data-letter="F">F</button><button class="letter-btn" data-letter="G">G</button><button class="letter-btn" data-letter="H">H</button><button class="letter-btn" data-letter="I">I</button><button class="letter-btn" data-letter="J">J</button><button class="letter-btn" data-letter="K">K</button><button class="letter-btn" data-letter="L">L</button><button class="letter-btn" data-letter="M">M</button><button class="letter-btn" data-letter="N">N</button><button class="letter-btn" data-letter="O">O</button><button class="letter-btn" data-letter="P">P</button><button class="letter-btn" data-letter="R">R</button><button class="letter-btn" data-letter="S">S</button><button class="letter-btn" data-letter="T">T</button><button class="letter-btn" data-letter="U">U</button><button class="letter-btn" data-letter="V">V</button><button class="letter-btn" data-letter="Y">Y</button><button class="letter-btn" data-letter="Z">Z</button>
+    </div>
+
+    <!-- Tam Genişlik Film Grid'i -->
+    <section style="margin-bottom:50px">
+      <div class="movie-grid" id="catalogGrid"></div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="w">
+      <div class="footer-bottom" style="border-top:0;padding-top:0">
+        <span>© 2026 CinePalto.com — Tüm hakları saklıdır.</span>
+        <span>1080p & 720p Film İzleme Platformu</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="public/js/app.js"></script>
+  <script>
+    let activeLetter = '';
+    let genreMatchMode = 'or';
+
+    function parseDurationMinutes(dur) {
+      const m = parseInt(String(dur || '').replace(/\D/g, ''), 10);
+      return isNaN(m) ? 0 : m;
+    }
+
+    function applyCatalogFilters() {
+      const keyword = document.getElementById('f_keyword').value.trim().toLowerCase();
+      const minImdb = parseFloat(document.getElementById('f_imdb').value) || 0;
+      const lang = document.getElementById('f_lang').value;
+      const country = document.getElementById('f_country').value;
+      const minYear = parseInt(document.getElementById('f_min_year').value) || 0;
+      const maxYear = parseInt(document.getElementById('f_max_year').value) || 9999;
+      const quality = document.getElementById('f_quality').value;
+      const sortType = document.getElementById('sortType').value;
+      const sortDir = document.getElementById('sortDir').value;
+
+      const checkedGenres = Array.from(document.querySelectorAll('#genrePills input:checked')).map(c => c.value);
+
+      let filtered = MOVIES.filter(m => {
+        if (keyword && !m.title.toLowerCase().includes(keyword) && !m.director.toLowerCase().includes(keyword) && !(m.originalTitle || '').toLowerCase().includes(keyword)) return false;
+        if (minImdb && m.imdb < minImdb) return false;
+        if (lang && !m.lang.includes(lang)) return false;
+        if (country && m.country !== country) return false;
+        if (m.year < minYear || m.year > maxYear) return false;
+        if (quality && !String(m.quality || '').includes(quality)) return false;
+
+        if (checkedGenres.length > 0) {
+          if (genreMatchMode === 'and') {
+            if (!checkedGenres.every(g => m.genres.includes(g))) return false;
+          } else {
+            if (!checkedGenres.some(g => m.genres.includes(g))) return false;
+          }
+        }
+
+        if (activeLetter) {
+          if (activeLetter === '0-9') {
+            if (!/^[0-9]/.test(m.title)) return false;
+          } else {
+            if (!m.title.toUpperCase().startsWith(activeLetter)) return false;
+          }
+        }
+        return true;
+      });
+
+      const dir = sortDir === 'asc' ? 1 : -1;
+      filtered.sort((a, b) => {
+        if (sortType === 'imdb') return (a.imdb - b.imdb) * dir;
+        if (sortType === 'year') return (a.year - b.year) * dir;
+        if (sortType === 'added') return (a.id - b.id) * dir;
+        if (sortType === 'duration') return (parseDurationMinutes(a.duration) - parseDurationMinutes(b.duration)) * dir;
+        if (sortType === 'title') return a.title.localeCompare(b.title, 'tr') * dir;
+        return 0;
+      });
+
+      document.getElementById('resultCount').textContent = `${filtered.length} Film Listeleniyor`;
+      const grid = document.getElementById('catalogGrid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div style="grid-column:1/-1;padding:48px 20px;text-align:center;color:var(--mut);background:var(--card);border:1px solid var(--line);border-radius:12px">Seçilen kriterlere uygun film bulunamadı.</div>`;
+      } else {
+        grid.innerHTML = filtered.map(renderMovieCard).join('');
+      }
+    }
+
+    function parseUrlParams() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('genre')) {
+        const checkbox = document.querySelector(`#genrePills input[value="${params.get('genre')}"]`);
+        if (checkbox) {
+          checkbox.checked = true;
+          checkbox.parentElement.classList.add('active');
+        }
+      }
+      if (params.get('min_imdb')) document.getElementById('f_imdb').value = params.get('min_imdb');
+      if (params.get('lang')) document.getElementById('f_lang').value = params.get('lang');
+      if (params.get('q')) document.getElementById('f_keyword').value = params.get('q');
+      if (params.get('sort') === 'newest') document.getElementById('sortType').value = 'year';
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      parseUrlParams();
+      applyCatalogFilters();
+
+      document.getElementById('applyFilters').addEventListener('click', applyCatalogFilters);
+      document.getElementById('sortType').addEventListener('change', applyCatalogFilters);
+      document.getElementById('sortDir').addEventListener('change', applyCatalogFilters);
+      document.getElementById('f_keyword').addEventListener('keyup', (e) => { if (e.key === 'Enter') applyCatalogFilters(); });
+
+      // VEYA / VE Eşleşme Modu
+      const btnOr = document.getElementById('btnModeOr');
+      const btnAnd = document.getElementById('btnModeAnd');
+      btnOr.addEventListener('click', () => {
+        genreMatchMode = 'or';
+        btnOr.classList.add('on');
+        btnAnd.classList.remove('on');
+        applyCatalogFilters();
+      });
+      btnAnd.addEventListener('click', () => {
+        genreMatchMode = 'and';
+        btnAnd.classList.add('on');
+        btnOr.classList.remove('on');
+        applyCatalogFilters();
+      });
+
+      // Filtre kutusunu aç/kapat
+      const toggleBtn = document.getElementById('toggleFilterBoxBtn');
+      const formEl = document.getElementById('filterForm');
+      toggleBtn.addEventListener('click', () => {
+        const hidden = formEl.style.display === 'none';
+        formEl.style.display = hidden ? 'block' : 'none';
+        toggleBtn.textContent = hidden ? 'Gizle ▲' : 'Göster ▼';
+      });
+
+      // Alfabetik bar
+      document.getElementById('alphabetBar').addEventListener('click', (e) => {
+        const btn = e.target.closest('.letter-btn');
+        if (!btn) return;
+        document.querySelectorAll('.letter-btn').forEach(b => b.classList.remove('on'));
+        btn.classList.add('on');
+        activeLetter = btn.dataset.letter;
+        applyCatalogFilters();
+      });
+
+      // Temizle
+      document.getElementById('resetFilters').addEventListener('click', () => {
+        document.getElementById('filterForm').reset();
+        document.querySelectorAll('.wt-genre-pill').forEach(l => l.classList.remove('active'));
+        genreMatchMode = 'or';
+        btnOr.classList.add('on');
+        btnAnd.classList.remove('on');
+        activeLetter = '';
+        document.querySelectorAll('.letter-btn').forEach(b => b.classList.remove('on'));
+        document.querySelector('.letter-btn[data-letter=""]').classList.add('on');
+        applyCatalogFilters();
+      });
+
+      // Tür hapları tıklama
+      document.querySelectorAll('#genrePills input').forEach(input => {
+        input.addEventListener('change', () => {
+          input.parentElement.classList.toggle('active', input.checked);
+        });
+      });
+    });
+  </script>
+</body>
+</html>
