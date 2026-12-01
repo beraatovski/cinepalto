@@ -209,9 +209,9 @@
           const rank = m.rank || (idx + 1);
           const qualityLabel = (m.quality || '1080p').replace(/\s*(Full\s*HD|FHD|HD|SD)/gi, '').trim();
           return `
-            <a href="film.html?id=${m.id}" class="top100-row">
+            <a href="${getMovieUrl(m)}" class="top100-row">
               <div class="top100-rank">#${rank}</div>
-              <img src="${m.poster}" alt="${m.title}" loading="lazy">
+              <img src="${m.poster}" alt="${m.title}" loading="lazy" referrerpolicy="no-referrer">
               <div class="top100-row-info">
                 <h3>${m.title} <span style="font-weight:400;color:var(--mut);font-size:13px">(${m.originalTitle || ''})</span></h3>
                 <p>${m.year} • ${m.duration} • ${m.director} • ${m.genres.join(', ')}</p>

@@ -153,24 +153,16 @@
         <!-- Yorumlar -->
         <div style="margin-top:40px;border-top:1px solid var(--line);padding-top:24px">
           <div class="sec-head">
-            <h2>İzleyici Yorumları (3)</h2>
+            <h2 id="commentsTitle">İzleyici Yorumları (0)</h2>
           </div>
-          <div style="background:var(--card);border:1px solid var(--line);border-radius:var(--radius-sm);padding:18px;margin-bottom:20px">
-            <textarea id="commentInput" style="width:100%;min-height:80px;background:var(--bg-darker);border:1px solid var(--line);border-radius:4px;padding:10px;color:var(--tx);font-family:inherit;font-size:13.5px;outline:none;resize:vertical;margin-bottom:10px" placeholder="Film hakkında yorumunuzu paylaşın…"></textarea>
+          <div style="background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:20px">
+            <textarea id="commentInput" style="width:100%;min-height:80px;background:var(--input-bg);border:1px solid var(--line);border-radius:6px;padding:10px;color:var(--tx);font-family:inherit;font-size:13.5px;outline:none;resize:vertical;margin-bottom:10px" placeholder="Film hakkında yorumunuzu paylaşın…"></textarea>
             <div style="display:flex;justify-content:flex-end">
               <button class="btn" id="postCommentBtn">Yorum Yap</button>
             </div>
           </div>
 
-          <div style="display:flex;flex-direction:column;gap:12px" id="commentList">
-            <div style="background:var(--card);border:1px solid var(--line);border-radius:var(--radius-sm);padding:14px">
-              <div style="display:flex;justify-content:space-between;margin-bottom:6px">
-                <span style="font-weight:700;font-size:13.5px;color:var(--ac-orange)">👤 SinefilAhmet</span>
-                <span style="font-size:11.5px;color:var(--tx-muted)">2 saat önce</span>
-              </div>
-              <p style="font-size:13px;color:var(--tx)">Webteizle hızında akıyor, 4K sunucusu kusursuz. Teşekkürler CinePalto!</p>
-            </div>
-          </div>
+          <div style="display:flex;flex-direction:column;gap:12px" id="commentList"></div>
         </div>
       </div>
     </section>
@@ -180,28 +172,41 @@
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(window.location.search);
-      const movieId = parseInt(params.get('id')) || 1;
-      const movie = MOVIES.find(m => m.id === movieId) || MOVIES[0];
+      const filmSlug = params.get('film') || params.get('s');
+      const movieId = parseInt(params.get('id'), 10);
 
-      document.title = `${movie.title} (${movie.year}) Full HD Film İzle - CinePalto`;
+      let movie = null;
+      if (filmSlug) {
+        movie = MOVIES.find(m => slugify(m.title) === filmSlug || m.slug === filmSlug);
+      }
+      if (!movie && movieId) {
+        movie = MOVIES.find(m => m.id === movieId);
+      }
+      if (!movie) movie = MOVIES[0];
+
+      const cleanQuality = (movie.quality || '1080p').replace(/\s*(Full\s*HD|FHD|HD|SD)/gi, '').trim();
+
+      document.title = `${movie.title} (${movie.year}) ${cleanQuality} Film İzle - CinePalto`;
       document.getElementById('breadcrumbTitle').textContent = movie.title;
       document.getElementById('playerMovieTitle').textContent = movie.title;
-      document.getElementById('playerQualityBadge').textContent = movie.quality;
+      document.getElementById('playerQualityBadge').textContent = cleanQuality;
       document.getElementById('detailTitle').textContent = movie.title;
       document.getElementById('detailOriginalTitle').textContent = movie.originalTitle;
-      document.getElementById('detailPoster').src = movie.poster;
-      document.getElementById('detailPoster').alt = movie.title;
+      const posterEl = document.getElementById('detailPoster');
+      posterEl.referrerPolicy = 'no-referrer';
+      posterEl.src = movie.poster;
+      posterEl.alt = movie.title;
       document.getElementById('detailDirector').textContent = movie.director;
       document.getElementById('detailYear').textContent = movie.year;
       document.getElementById('detailDuration').textContent = movie.duration;
       document.getElementById('detailCountry').textContent = movie.country;
       document.getElementById('detailLang').textContent = movie.lang;
       document.getElementById('detailImdb').textContent = `⭐ ${movie.imdb}`;
-      document.getElementById('detailQuality').textContent = movie.quality;
+      document.getElementById('detailQuality').textContent = cleanQuality;
       document.getElementById('detailSummary').textContent = movie.summary;
 
       document.getElementById('detailGenreBadges').innerHTML = movie.genres.map(g => `
-        <span class="badge blue" style="margin-right:4px">${g}</span>
+        <span class="badge trans" style="background:var(--input-bg);color:var(--tx);margin-right:4px">${g}</span>
       `).join('');
 
       document.getElementById('detailCast').innerHTML = movie.cast.map(actor => `
@@ -228,23 +233,44 @@
       };
 
       const similar = MOVIES.filter(m => m.id !== movie.id && m.genres.some(g => movie.genres.includes(g))).slice(0, 4);
-      document.getElementById('similarMoviesGrid').innerHTML = (similar.length ? similar : MOVIES.slice(0, 4)).map(renderMovieCard).join('');
+      document.getElementById('similarMoviesGrid').innerHTML = (similar.length ? similar : MOVIES.slice(0, 4)).map(m => renderMovieCard(m)).join('');
+
+      // Gerçek Dinamik Yorumlar (Sahte yorum yok)
+      const commentStorageKey = `cine_comments_${movie.id}`;
+      function loadComments() {
+        try { return JSON.parse(localStorage.getItem(commentStorageKey) || '[]'); } catch(e) { return []; }
+      }
+      function renderComments() {
+        const comments = loadComments();
+        document.getElementById('commentsTitle').textContent = `İzleyici Yorumları (${comments.length})`;
+        const listEl = document.getElementById('commentList');
+        if (comments.length === 0) {
+          listEl.innerHTML = `<div style="padding:20px;text-align:center;color:var(--mut);font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:8px">Bu film için henüz yorum yapılmamış. İlk yorumu siz yazın!</div>`;
+          return;
+        }
+        listEl.innerHTML = comments.map(c => `
+          <div style="background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+              <span style="font-weight:700;font-size:13.5px;color:var(--ac)">👤 ${c.author}</span>
+              <span style="font-size:11.5px;color:var(--mut)">${c.time}</span>
+            </div>
+            <p style="font-size:13px;color:var(--tx)">${c.text}</p>
+          </div>
+        `).join('');
+      }
+      renderComments();
 
       document.getElementById('postCommentBtn').onclick = () => {
         const input = document.getElementById('commentInput');
         const val = input.value.trim();
         if (!val) return;
-        const newComment = `
-          <div style="background:var(--card);border:1px solid var(--line);border-radius:var(--radius-sm);padding:14px">
-            <div style="display:flex;justify-content:space-between;margin-bottom:6px">
-              <span style="font-weight:700;font-size:13.5px;color:var(--ac-orange)">👤 Siz (Misafir)</span>
-              <span style="font-size:11.5px;color:var(--tx-muted)">Az önce</span>
-            </div>
-            <p style="font-size:13px;color:var(--tx)">${val}</p>
-          </div>
-        `;
-        document.getElementById('commentList').insertAdjacentHTML('afterbegin', newComment);
+        const user = getCurrentUser();
+        const author = (user && user.isLoggedIn) ? user.name : 'Misafir';
+        const comments = loadComments();
+        comments.unshift({ author, text: val, time: 'Az önce' });
+        localStorage.setItem(commentStorageKey, JSON.stringify(comments));
         input.value = '';
+        renderComments();
       };
     });
 
