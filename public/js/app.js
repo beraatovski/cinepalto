@@ -406,7 +406,7 @@ async function loginUserAccount(identifier, password) {
   const cleanLower = cleanId.toLowerCase();
 
   if (!cleanId || !password) {
-    alert("Lütfen e-posta/kullanıcı adı ve şifre girin.");
+    showToast("Lütfen e-posta/kullanıcı adı ve şifre girin.", "error");
     return;
   }
 
@@ -423,7 +423,7 @@ async function loginUserAccount(identifier, password) {
           .limit(1)
           .maybeSingle();
         if (profErr || !prof || !prof.email) {
-          alert("Bu kullanıcı adı (ID) ile kayıtlı üye bulunamadı!");
+          showToast("Bu kullanıcı adı (ID) ile kayıtlı üye bulunamadı!", "error");
           return;
         }
         emailToLogin = prof.email;
@@ -432,11 +432,11 @@ async function loginUserAccount(identifier, password) {
 
     const { data, error } = await sbClient.auth.signInWithPassword({ email: emailToLogin, password });
     if (error) {
-      alert("Giriş başarısız: " + error.message);
+      showToast("Giriş başarısız: " + error.message, "error");
       return;
     }
     await syncSupabaseSession();
-    alert("Başarıyla giriş yapıldı!");
+    showToast("Başarıyla giriş yapıldı!", "success", true);
     location.reload();
     return;
   }
@@ -454,7 +454,7 @@ async function loginUserAccount(identifier, password) {
     };
   } else if (existing) {
     if (existing.password !== password) {
-      alert("Hatalı şifre! Lütfen tekrar deneyin.");
+      showToast("Hatalı şifre! Lütfen tekrar deneyin.", "error");
       return;
     }
     user = {
@@ -473,7 +473,7 @@ async function loginUserAccount(identifier, password) {
   }
 
   localStorage.setItem('cine_user', JSON.stringify(user));
-  alert(`Başarıyla giriş yapıldı. Hoş geldiniz, ${user.name}!`);
+  showToast(`Hoş geldiniz, ${user.name}!`, "success", true);
   location.reload();
 }
 
@@ -482,15 +482,15 @@ async function registerUserAccount(name, email, password, passwordConfirm) {
   const cleanEmail = (email || '').trim().toLowerCase();
 
   if (!cleanName || !cleanEmail || !password) {
-    alert("Lütfen tüm alanları doldurun.");
+    showToast("Lütfen tüm alanları doldurun.", "error");
     return;
   }
   if (password.length < 6) {
-    alert("Şifre en az 6 karakter olmalıdır.");
+    showToast("Şifre en az 6 karakter olmalıdır.", "error");
     return;
   }
   if (password !== passwordConfirm) {
-    alert("Şifreler birbiriyle eşleşmiyor!");
+    showToast("Şifreler birbiriyle eşleşmiyor!", "error");
     return;
   }
 
@@ -501,15 +501,15 @@ async function registerUserAccount(name, email, password, passwordConfirm) {
       options: { data: { name: cleanName } }
     });
     if (error) {
-      alert("Kayıt başarısız: " + error.message);
+      showToast("Kayıt başarısız: " + error.message, "error");
       return;
     }
     if (data.session) {
       await syncSupabaseSession();
-      alert(`Üyeliğiniz oluşturuldu! Hoş geldiniz, ${cleanName}!`);
+      showToast(`Üyeliğiniz oluşturuldu! Hoş geldiniz, ${cleanName}!`, "success", true);
       location.reload();
     } else {
-      alert("Kayıt başarılı! Lütfen e-posta adresinize gelen doğrulama bağlantısını onaylayın.");
+      showToast("Kayıt başarılı! E-posta adresinizdeki doğrulama linkini onaylayın.", "success");
       switchAuthTab('login');
     }
     return;
@@ -517,7 +517,7 @@ async function registerUserAccount(name, email, password, passwordConfirm) {
 
   const users = getRegisteredUsers();
   if (users.some(u => u.email.toLowerCase() === cleanEmail) || cleanEmail === "admin@cinepalto.com") {
-    alert("Bu e-posta adresi ile zaten bir üyelik mevcut. Lütfen giriş yapın.");
+    showToast("Bu e-posta ile zaten üyelik mevcut. Giriş yapın.", "error");
     switchAuthTab('login');
     return;
   }
@@ -533,8 +533,46 @@ async function registerUserAccount(name, email, password, passwordConfirm) {
     isLoggedIn: true
   }));
 
-  alert(`Üyeliğiniz oluşturuldu! Hoş geldiniz, ${newUser.name}!`);
+  showToast(`Üyeliğiniz oluşturuldu! Hoş geldiniz, ${newUser.name}!`, "success", true);
   location.reload();
+}
+
+// --- OTOMATİK KAYBOLAN BİLDİRİM (TOAST) SİSTEMİ ---
+function showToast(message, type = 'info', persistAfterReload = false) {
+  if (persistAfterReload) {
+    try { sessionStorage.setItem('cine_toast', JSON.stringify({ message, type })); } catch (e) {}
+    return;
+  }
+  if (typeof document === 'undefined' || !document.body) return;
+
+  let container = document.getElementById('cineToastContainer');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'cineToastContainer';
+    container.style.cssText = 'position:fixed;bottom:24px;right:24px;z-index:99999;display:flex;flex-direction:column;gap:8px;pointer-events:none;max-width:340px;';
+    document.body.appendChild(container);
+  }
+
+  const borderCol = type === 'error' ? '#ef4444' : (type === 'success' ? '#22c55e' : 'var(--ac)');
+  const toast = document.createElement('div');
+  toast.style.cssText = `background:var(--card);color:var(--tx);border:1px solid var(--line);border-left:4px solid ${borderCol};padding:12px 16px;border-radius:10px;font-size:13.5px;font-weight:600;box-shadow:0 10px 28px rgba(0,0,0,0.55);opacity:0;transform:translateY(10px);transition:opacity 0.22s ease,transform 0.22s ease;pointer-events:none;`;
+  toast.textContent = message;
+  container.appendChild(toast);
+
+  requestAnimationFrame(() => {
+    toast.style.opacity = '1';
+    toast.style.transform = 'translateY(0)';
+  });
+
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateY(10px)';
+    setTimeout(() => { toast.remove(); }, 250);
+  }, 2800);
+}
+
+if (typeof window !== 'undefined') {
+  window.alert = function (msg) { showToast(String(msg || ''), 'info'); };
 }
 
 // Tema Yönetimi
@@ -789,7 +827,7 @@ function deleteMoviePrompt(id) {
   if (confirm(`"${movie.title}" filmini siteden kalıcı olarak silmek istediğinize emin misiniz?`)) {
     MOVIES = MOVIES.filter(m => m.id !== id);
     saveMovies(MOVIES);
-    alert(`"${movie.title}" silindi.`);
+    showToast(`"${movie.title}" silindi.`, 'success', true);
     location.reload();
   }
 }
@@ -939,7 +977,7 @@ function saveMovieFormSubmit(e) {
         title, originalTitle: origTitle, year, duration, imdb, quality, lang, genres, director, poster, summary
       };
       saveMovies(MOVIES);
-      alert('Film bilgileri başarıyla güncellendi!');
+      showToast('Film bilgileri başarıyla güncellendi!', 'success', true);
     }
   } else {
     const newId = Date.now();
@@ -969,7 +1007,7 @@ function saveMovieFormSubmit(e) {
     };
     MOVIES.unshift(newMovie);
     saveMovies(MOVIES);
-    alert(`"${title}" filmi başarıyla eklendi!`);
+    showToast(`"${title}" filmi başarıyla eklendi!`, 'success', true);
   }
 
   closeMovieFormModal();
@@ -1003,6 +1041,14 @@ document.addEventListener('DOMContentLoaded', () => {
   initLiveSearch();
   renderAuthHeader();
   syncSupabaseSession();
+  try {
+    const pendingToast = sessionStorage.getItem('cine_toast');
+    if (pendingToast) {
+      sessionStorage.removeItem('cine_toast');
+      const t = JSON.parse(pendingToast);
+      if (t && t.message) showToast(t.message, t.type || 'success');
+    }
+  } catch (e) {}
   const randBtn = document.getElementById('nav_random');
   if (randBtn) randBtn.addEventListener('click', goToRandomMovie);
 });
