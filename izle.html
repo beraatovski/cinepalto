@@ -225,25 +225,19 @@
       <!-- Video Oynatıcı -->
       <div class="player-wrapper" id="playerWrap" style="border-radius:0;border:0">
         <div id="playerEmbedContainer" style="display:none;width:100%;height:100%"></div>
-        <div class="player-mock-ui" id="playerMock">
-          <div style="display:flex;justify-content:space-between;align-items:center;color:#fff">
-            <div>
-              <span id="playerMovieTitle" style="font-weight:800;font-size:15px">Film Adı</span>
-              <span id="playerLangBadge" class="badge red" style="margin-left:8px">Türkçe Dublaj</span>
-            </div>
-            <span class="badge gold" id="playerQualityBadge">1080p</span>
-          </div>
-
-          <div class="player-big-play" id="playTrigger" title="Filmi Başlat">▶</div>
-
-          <div style="display:flex;align-items:center;gap:14px;color:#fff;font-size:13px">
-            <button style="background:none;border:0;color:#fff;font-size:16px;cursor:pointer">⏯</button>
-            <span id="playerDurationText" style="font-size:12px;color:#ddd">00:00 / 2s 22dk</span>
-            <div class="video-progress-bar"><div class="video-progress-fill"></div></div>
-            <button style="background:none;border:0;color:#fff;font-size:13px;cursor:pointer">🔊</button>
-            <button style="background:none;border:0;color:#fff;font-size:13px;cursor:pointer" id="playerResBtn">⚙ 1080p</button>
-            <button style="background:none;border:0;color:#fff;font-size:15px;cursor:pointer">⛶</button>
-          </div>
+        <div id="playerEmptyState" style="display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;padding:28px;text-align:center;background:radial-gradient(circle at center, rgba(229,9,20,0.14) 0%, #0b0b0e 70%);color:#fff">
+          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--ac);margin-bottom:14px;opacity:0.9">
+            <rect x="2" y="4" width="20" height="16" rx="2.5"></rect>
+            <path d="M2 8h20"></path>
+            <path d="M7 4v4"></path>
+            <path d="M12 4v4"></path>
+            <path d="M17 4v4"></path>
+            <line x1="9.5" y1="12.5" x2="14.5" y2="17.5"></line>
+            <line x1="14.5" y1="12.5" x2="9.5" y2="17.5"></line>
+          </svg>
+          <div style="font-size:20px;font-weight:800;margin-bottom:6px;letter-spacing:-0.2px">Bu film daha eklenmemiştir</div>
+          <div style="font-size:13.5px;color:#a1a1aa;max-width:420px;line-height:1.5;margin-bottom:18px">Bu film için henüz video kaynağı veya player alternatifi yüklenmedi.</div>
+          <button type="button" id="emptyStateAddBtn" class="btn" style="padding:9px 18px;font-size:13px;border-radius:8px">➕ Alternatif / Embed Ekle</button>
         </div>
       </div>
 
@@ -316,11 +310,6 @@
 
       document.getElementById('playerHeadTitle').textContent = `${movie.title} (${movie.year})`;
       document.getElementById('playerImdbBadge').textContent = `IMDb: ${Number(movie.imdb).toFixed(1)}`;
-      document.getElementById('playerMovieTitle').textContent = movie.title;
-      document.getElementById('playerLangBadge').textContent = dilLabel;
-      document.getElementById('playerQualityBadge').textContent = cleanQuality;
-      document.getElementById('playerDurationText').textContent = `00:00 / ${formatDuration(movie.duration)}`;
-      document.getElementById('playerResBtn').textContent = `⚙ ${cleanQuality}`;
       document.getElementById('watchSummaryTitle').textContent = `${movie.title} (${movie.year}) — ${dilLabel}`;
       document.getElementById('watchSummaryText').textContent = movie.summary;
 
@@ -343,31 +332,27 @@
       const menuEl = document.getElementById('altDropdownMenu');
       const altBtn = document.getElementById('altDropdownBtn');
       const altLabel = document.getElementById('altActiveLabel');
-      const playerMockEl = document.getElementById('playerMock');
+      const emptyStateEl = document.getElementById('playerEmptyState');
       const embedContainerEl = document.getElementById('playerEmbedContainer');
       let players = [];
 
       function applyPlayerSource(playerObj) {
-        if (!playerObj) {
+        if (!playerObj || !playerObj.embed) {
           embedContainerEl.innerHTML = '';
           embedContainerEl.style.display = 'none';
-          playerMockEl.style.display = 'flex';
+          emptyStateEl.style.display = 'flex';
           return;
         }
-        document.getElementById('playerQualityBadge').textContent = playerObj.res || '1080p';
-        document.getElementById('playerResBtn').textContent = `⚙ ${playerObj.res || '1080p'}`;
-        if (playerObj.embed) {
-          const embedHtml = renderEmbedPlayerHtml(playerObj.embed);
-          if (embedHtml) {
-            embedContainerEl.innerHTML = embedHtml;
-            embedContainerEl.style.display = 'block';
-            playerMockEl.style.display = 'none';
-            return;
-          }
+        const embedHtml = renderEmbedPlayerHtml(playerObj.embed);
+        if (embedHtml) {
+          embedContainerEl.innerHTML = embedHtml;
+          embedContainerEl.style.display = 'block';
+          emptyStateEl.style.display = 'none';
+        } else {
+          embedContainerEl.innerHTML = '';
+          embedContainerEl.style.display = 'none';
+          emptyStateEl.style.display = 'flex';
         }
-        embedContainerEl.innerHTML = '';
-        embedContainerEl.style.display = 'none';
-        playerMockEl.style.display = 'flex';
       }
 
       function renderAlternatives(selectedIdx = 0) {
@@ -428,6 +413,7 @@
       }
 
       document.getElementById('openAddPlayerBtn').addEventListener('click', triggerAddPlayer);
+      document.getElementById('emptyStateAddBtn').addEventListener('click', triggerAddPlayer);
 
       altBtn.addEventListener('click', (e) => {
         e.stopPropagation();
