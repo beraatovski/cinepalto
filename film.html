@@ -397,13 +397,19 @@
       </div>
     </section>
 
-    <!-- 1-10 İzleyici Puanlama Barı -->
-    <div class="rating-bar-box">
-      <div>
-        <b style="font-size:14px;color:var(--tx)">Bu Filme Puan Verin</b>
-        <span id="userRateStatus" style="display:block;font-size:12px;color:var(--mut)">1 ile 10 arasında puanınızı seçin</span>
+    <!-- 1-10 Üyelere Özel Puanlama & Ortalama Puan Barı -->
+    <div class="rating-bar-box" id="ratingBarBox">
+      <div style="flex:1;min-width:220px">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+          <b style="font-size:14.5px;color:var(--tx)">Üye Puanlaması</b>
+          <span id="avgRatingBadge" class="badge gold" style="font-size:11.5px">⭐ Ortalama: Henüz oy yok</span>
+        </div>
+        <div id="userRateStatus" style="font-size:12.5px;color:var(--mut)">Yükleniyor...</div>
       </div>
-      <div class="star-rate-btns" id="starRateBtns"></div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <div class="star-rate-btns" id="starRateBtns"></div>
+        <button type="button" id="removeRatingBtn" class="btn g" style="display:none;padding:5px 10px;font-size:11.5px;color:#ef4444;border-radius:6px">Puanı Kaldır</button>
+      </div>
     </div>
 
     <!-- Başrol Oyuncuları (IMDb'den Çekilen Gerçek Oyuncular ve Fotoğrafları) -->
@@ -539,23 +545,133 @@
       updateWatchBtn();
       watchBtn.onclick = () => { toggleWatchlist(movie.id); updateWatchBtn(); };
 
-      // 1-10 Puanlama Sistemi
-      const rateKey = `cine_rate_${movie.id}`;
-      function renderRatingBar() {
-        const savedRate = parseInt(localStorage.getItem(rateKey) || '0', 10);
-        document.getElementById('userRateStatus').textContent = savedRate
-          ? `Bu filme verdiğiniz puan: ${savedRate}/10`
-          : '1 ile 10 arasında puanınızı seçin';
+      // 1-10 Üyelere Özel Puanlama Sistemi & Ortalama Puan
+      const localRatingsKey = `cine_ratings_${movie.id}`;
+
+      function getLocalRatingsMap() {
+        try { return JSON.parse(localStorage.getItem(localRatingsKey) || '{}'); } catch(e) { return {}; }
+      }
+
+      async function fetchRatingsState() {
+        const user = getCurrentUser();
+        const isLogged = !!(user && user.isLoggedIn);
+        const userKey = (user && (user.id || user.email)) || 'guest';
+
+        let allRatings = [];
+        let myRate = 0;
+
+        if (typeof sbClient !== 'undefined' && sbClient) {
+          try {
+            const { data: sessionData } = await sbClient.auth.getSession();
+            const sbUid = sessionData?.session?.user?.id || null;
+            const { data, error } = await sbClient
+              .from('movie_ratings')
+              .select('user_id, rating')
+              .eq('movie_id', movie.id);
+            if (!error && Array.isArray(data)) {
+              allRatings = data.map(r => Number(r.rating));
+              if (sbUid) {
+                const mine = data.find(r => r.user_id === sbUid);
+                if (mine) myRate = Number(mine.rating);
+              }
+              return { allRatings, myRate, isLogged: !!sbUid || isLogged, sbUid };
+            }
+          } catch (e) {}
+        }
+
+        const map = getLocalRatingsMap();
+        allRatings = Object.values(map).map(Number).filter(n => n >= 1 && n <= 10);
+        myRate = isLogged ? (Number(map[userKey]) || 0) : 0;
+        return { allRatings, myRate, isLogged, sbUid: null };
+      }
+
+      async function renderRatingBar() {
+        const { allRatings, myRate, isLogged } = await fetchRatingsState();
+        const avgBadge = document.getElementById('avgRatingBadge');
+        const statusEl = document.getElementById('userRateStatus');
+        const btnsEl = document.getElementById('starRateBtns');
+        const removeBtn = document.getElementById('removeRatingBtn');
+
+        if (allRatings.length > 0) {
+          const avg = (allRatings.reduce((a, b) => a + b, 0) / allRatings.length).toFixed(1);
+          avgBadge.textContent = `⭐ Ortalama: ${avg} / 10 (${allRatings.length} oy)`;
+        } else {
+          avgBadge.textContent = '⭐ Ortalama: Henüz oy yok';
+        }
+
+        if (!isLogged) {
+          statusEl.innerHTML = `Puan vermek için <a href="javascript:void(0)" onclick="openLoginModal()" style="color:var(--ac);font-weight:700;text-decoration:underline">üye girişi yapın</a>.`;
+          removeBtn.style.display = 'none';
+        } else if (myRate > 0) {
+          statusEl.innerHTML = `Verdiğiniz puan: <b style="color:var(--ac2)">${myRate} / 10</b> <span style="opacity:0.8">(Değiştirmek için başka bir puana tıklayın)</span>`;
+          removeBtn.style.display = 'inline-flex';
+        } else {
+          statusEl.textContent = '1 ile 10 arasında puanınızı seçin';
+          removeBtn.style.display = 'none';
+        }
+
         let btns = '';
         for (let i = 1; i <= 10; i++) {
-          btns += `<button type="button" class="rate-num-btn ${savedRate === i ? 'on' : ''}" onclick="setMovieRating(${i})">${i}</button>`;
+          btns += `<button type="button" class="rate-num-btn ${myRate === i ? 'on' : ''}" onclick="setMovieRating(${i})">${i}</button>`;
         }
-        document.getElementById('starRateBtns').innerHTML = btns;
+        btnsEl.innerHTML = btns;
       }
-      window.setMovieRating = (val) => {
-        localStorage.setItem(rateKey, String(val));
-        renderRatingBar();
+
+      window.setMovieRating = async (val) => {
+        const user = getCurrentUser();
+        if (!user || !user.isLoggedIn) {
+          openLoginModal();
+          return;
+        }
+        if (typeof sbClient !== 'undefined' && sbClient) {
+          try {
+            const { data: sessionData } = await sbClient.auth.getSession();
+            const sbUid = sessionData?.session?.user?.id;
+            if (sbUid) {
+              const { error } = await sbClient
+                .from('movie_ratings')
+                .upsert({ user_id: sbUid, movie_id: movie.id, rating: val }, { onConflict: 'user_id,movie_id' });
+              if (!error) {
+                await renderRatingBar();
+                return;
+              }
+            }
+          } catch (e) {}
+        }
+        const userKey = user.id || user.email || 'user';
+        const map = getLocalRatingsMap();
+        map[userKey] = val;
+        localStorage.setItem(localRatingsKey, JSON.stringify(map));
+        await renderRatingBar();
       };
+
+      document.getElementById('removeRatingBtn').onclick = async () => {
+        const user = getCurrentUser();
+        if (!user || !user.isLoggedIn) return;
+        if (typeof sbClient !== 'undefined' && sbClient) {
+          try {
+            const { data: sessionData } = await sbClient.auth.getSession();
+            const sbUid = sessionData?.session?.user?.id;
+            if (sbUid) {
+              const { error } = await sbClient
+                .from('movie_ratings')
+                .delete()
+                .eq('user_id', sbUid)
+                .eq('movie_id', movie.id);
+              if (!error) {
+                await renderRatingBar();
+                return;
+              }
+            }
+          } catch (e) {}
+        }
+        const userKey = user.id || user.email || 'user';
+        const map = getLocalRatingsMap();
+        delete map[userKey];
+        localStorage.setItem(localRatingsKey, JSON.stringify(map));
+        await renderRatingBar();
+      };
+
       renderRatingBar();
 
       // Başrol Oyuncuları (IMDb İlk 10 Oyuncu + Karakter Adı + Fotoğraf)
