@@ -7,50 +7,242 @@
   <script>if (location.protocol !== 'file:') { document.write('<base href="/">'); }</script>
   <link rel="stylesheet" href="public/css/style.css">
   <style>
+    .about-hero-backdrop {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: var(--card);
+      margin-bottom: 28px;
+      box-shadow: var(--shadow);
+    }
+    .about-hero-bg {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center 25%;
+      filter: blur(18px) brightness(0.32);
+      transform: scale(1.08);
+      z-index: 0;
+    }
+    .about-hero-inner {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      gap: 28px;
+      padding: 28px;
+      background: linear-gradient(90deg, rgba(10,10,10,0.85) 0%, rgba(10,10,10,0.65) 100%);
+    }
+    [data-theme="light"] .about-hero-inner {
+      background: linear-gradient(90deg, rgba(20,20,20,0.88) 0%, rgba(20,20,20,0.72) 100%);
+      color: #f2f2f2;
+    }
+    .about-hero-poster {
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.15);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.7);
+    }
+    .about-hero-info h1 {
+      font-size: 30px;
+      font-weight: 900;
+      color: #fff;
+      line-height: 1.2;
+      margin-bottom: 6px;
+    }
+    .about-hero-orig {
+      font-size: 15px;
+      color: rgba(255,255,255,0.7);
+      margin-bottom: 14px;
+    }
+    .about-quick-specs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 13px;
+      color: rgba(255,255,255,0.85);
+      margin-bottom: 18px;
+    }
+    .about-quick-specs span b {
+      color: #fff;
+    }
     .watch-options-box {
       display: flex;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
-      margin: 22px 0 28px;
-      padding: 18px;
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 12px;
+      margin: 18px 0 14px;
       align-items: center;
     }
     .watch-btn-dub {
       background: var(--ac);
       color: #fff;
-      padding: 12px 24px;
+      padding: 11px 22px;
       border-radius: 8px;
-      font-size: 14.5px;
+      font-size: 14px;
       font-weight: 800;
       display: inline-flex;
       align-items: center;
       gap: 8px;
       transition: transform 0.15s, opacity 0.15s;
-      box-shadow: 0 4px 16px rgba(229, 9, 20, 0.35);
+      box-shadow: 0 4px 16px rgba(229, 9, 20, 0.4);
     }
-    .watch-btn-dub:hover {
-      opacity: 0.92;
-      transform: translateY(-2px);
-    }
+    .watch-btn-dub:hover { opacity: 0.92; transform: translateY(-2px); }
     .watch-btn-sub {
       background: #2563eb;
       color: #fff;
-      padding: 12px 24px;
+      padding: 11px 22px;
       border-radius: 8px;
-      font-size: 14.5px;
+      font-size: 14px;
       font-weight: 800;
       display: inline-flex;
       align-items: center;
       gap: 8px;
       transition: transform 0.15s, opacity 0.15s;
-      box-shadow: 0 4px 16px rgba(37, 99, 235, 0.35);
+      box-shadow: 0 4px 16px rgba(37, 99, 235, 0.4);
     }
-    .watch-btn-sub:hover {
-      opacity: 0.92;
+    .watch-btn-sub:hover { opacity: 0.92; transform: translateY(-2px); }
+    .trailer-btn {
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.22);
+      padding: 11px 18px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      backdrop-filter: blur(4px);
+    }
+    .trailer-btn:hover { background: rgba(255,255,255,0.24); }
+
+    /* Oyuncu Kartları (Webteizle Hakkında Tarzı) */
+    .cast-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 14px;
+      margin-bottom: 32px;
+    }
+    .cast-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    .cast-card:hover {
+      border-color: var(--ac);
       transform: translateY(-2px);
+    }
+    .cast-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      object-fit: cover;
+      flex: none;
+      background: var(--input-bg);
+    }
+    .cast-avatar-fallback {
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      background: var(--input-bg);
+      color: var(--ac2);
+      font-weight: 800;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+    }
+    .cast-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--tx);
+      line-height: 1.3;
+    }
+    .cast-role {
+      font-size: 11px;
+      color: var(--mut);
+    }
+
+    /* Kullanıcı Puanlama Çubuğu (1-10) */
+    .rating-bar-box {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 26px;
+    }
+    .star-rate-btns {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .rate-num-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: var(--input-bg);
+      color: var(--mut);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .rate-num-btn:hover, .rate-num-btn.on {
+      background: var(--ac2);
+      color: #000;
+      border-color: var(--ac2);
+    }
+
+    /* Etiketler */
+    .tags-cloud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 30px;
+    }
+    .tag-chip {
+      background: var(--card);
+      border: 1px solid var(--line);
+      color: var(--mut);
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .tag-chip:hover {
+      border-color: var(--ac);
+      color: var(--tx);
+    }
+
+    @media (max-width: 760px) {
+      .about-hero-inner {
+        grid-template-columns: 1fr;
+        padding: 20px;
+      }
+      .about-hero-poster {
+        max-width: 200px;
+        margin: 0 auto;
+      }
+      .about-hero-info h1 {
+        font-size: 24px;
+      }
     }
   </style>
 </head>
@@ -109,82 +301,87 @@
       <span id="breadcrumbTitle" style="color:var(--tx);font-weight:700">Film Adı</span>
     </div>
 
-    <!-- Film Hakkında İki Kolonlu Yerleşim (Playersız) -->
-    <section class="movie-detail-grid" id="details" style="margin-top:14px">
-      <!-- Sol Afiş ve Bilgi Kartı -->
-      <div class="detail-poster-wrap">
-        <img id="detailPoster" src="" alt="Film Afişi">
-        <div class="detail-meta-list">
-          <div class="detail-meta-row">
-            <b>IMDb Puanı:</b>
-            <span id="detailImdbSide" style="color:var(--ac2);font-weight:800">-</span>
+    <!-- Üst Sinematik Hakkında Kartı (Webteizle /hakkinda/... Tarzı) -->
+    <section class="about-hero-backdrop" id="details">
+      <div class="about-hero-bg" id="aboutHeroBg"></div>
+      <div class="about-hero-inner">
+        <div>
+          <img id="detailPoster" class="about-hero-poster" src="" alt="Film Afişi">
+        </div>
+
+        <div class="about-hero-info">
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+            <span class="badge gold" id="detailImdb">⭐ 8.6</span>
+            <span class="badge red" id="detailQuality">1080p</span>
+            <span id="detailGenreBadges"></span>
           </div>
-          <div class="detail-meta-row">
-            <b>Yönetmen:</b>
-            <span id="detailDirector">-</span>
+
+          <h1 id="detailTitle">Film Başlığı</h1>
+          <div class="about-hero-orig" id="detailOriginalTitle">Orijinal Başlık</div>
+
+          <div class="about-quick-specs">
+            <span>📅 Yıl: <b id="detailYear">-</b></span>
+            <span>⏱️ Süre: <b id="detailDuration">-</b></span>
+            <span>🌍 Ülke: <b id="detailCountry">-</b></span>
+            <span>🎬 Yönetmen: <a id="detailDirectorLink" href="filmler.html" style="color:var(--ac2);font-weight:700;text-decoration:underline">-</a></span>
+            <span>🗣️ Dil: <b id="detailLang">-</b></span>
           </div>
-          <div class="detail-meta-row">
-            <b>Çıkış Yılı:</b>
-            <span id="detailYear">-</span>
-          </div>
-          <div class="detail-meta-row">
-            <b>Süre:</b>
-            <span id="detailDuration">-</span>
-          </div>
-          <div class="detail-meta-row">
-            <b>Ülke:</b>
-            <span id="detailCountry">-</span>
-          </div>
-          <div class="detail-meta-row">
-            <b>Dil Seçeneği:</b>
-            <span id="detailLang">-</span>
-          </div>
+
+          <!-- Dublaj / Altyazılı İzleme & Fragman Butonları -->
+          <div class="watch-options-box" id="watchOptionsBox"></div>
+
+          <p style="font-size:14px;line-height:1.7;color:rgba(255,255,255,0.88);margin-top:8px" id="detailSummary">Film konusu burada yer alır...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1-10 İzleyici Puanlama Barı -->
+    <div class="rating-bar-box">
+      <div>
+        <b style="font-size:14px;color:var(--tx)">Bu Filme Puan Verin</b>
+        <span id="userRateStatus" style="display:block;font-size:12px;color:var(--mut)">1 ile 10 arasında puanınızı seçin</span>
+      </div>
+      <div class="star-rate-btns" id="starRateBtns"></div>
+    </div>
+
+    <!-- Başrol Oyuncuları (IMDb'den Çekilen Gerçek Oyuncular ve Fotoğrafları) -->
+    <section>
+      <div class="sec-head">
+        <h2>Başrol Oyuncuları</h2>
+        <a id="imdbExternalLink" href="https://www.imdb.com/" target="_blank" rel="noopener" class="view-all">IMDb Sayfası ↗</a>
+      </div>
+      <div class="cast-grid" id="detailCast"></div>
+    </section>
+
+    <!-- Etiketler -->
+    <section>
+      <div class="sec-head">
+        <h2>Film Etiketleri</h2>
+      </div>
+      <div class="tags-cloud" id="detailTags"></div>
+    </section>
+
+    <!-- Benzer Filmler -->
+    <section>
+      <div class="sec-head">
+        <h2>Benzer Tavsiye Filmler</h2>
+      </div>
+      <div class="movie-grid" id="similarMoviesGrid"></div>
+    </section>
+
+    <!-- Yorumlar -->
+    <section style="margin-top:40px;border-top:1px solid var(--line);padding-top:24px">
+      <div class="sec-head">
+        <h2 id="commentsTitle">İzleyici Yorumları (0)</h2>
+      </div>
+      <div style="background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:20px">
+        <textarea id="commentInput" style="width:100%;min-height:80px;background:var(--input-bg);border:1px solid var(--line);border-radius:6px;padding:10px;color:var(--tx);font-family:inherit;font-size:13.5px;outline:none;resize:vertical;margin-bottom:10px" placeholder="Film hakkında yorumunuzu paylaşın…"></textarea>
+        <div style="display:flex;justify-content:flex-end">
+          <button class="btn" id="postCommentBtn">Yorum Yap</button>
         </div>
       </div>
 
-      <!-- Sağ Ana Bilgiler ve İzleme Seçenekleri -->
-      <div class="detail-main-info">
-        <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap">
-          <span class="badge gold" id="detailImdb">⭐ 8.6</span>
-          <span class="badge red" id="detailQuality">1080p</span>
-          <span id="detailGenreBadges"></span>
-        </div>
-
-        <h1 id="detailTitle">Film Başlığı</h1>
-        <div class="original-title" id="detailOriginalTitle">Orijinal Başlık</div>
-
-        <!-- Dublaj / Altyazılı İzleme Butonları (Tıklanınca Player Sayfasına Gider) -->
-        <div class="watch-options-box" id="watchOptionsBox">
-          <!-- JS tarafından doldurulacak -->
-        </div>
-
-        <h3 style="font-size:16px;font-weight:800;margin-bottom:8px;color:var(--tx)">Film Konusu & Özeti</h3>
-        <p style="font-size:14.5px;line-height:1.75;color:var(--tx);opacity:0.92;margin-bottom:24px" id="detailSummary">Film konusu burada yer alır...</p>
-
-        <h3 style="font-size:16px;font-weight:800;margin-bottom:10px;color:var(--tx)">Oyuncular</h3>
-        <div id="detailCast" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:32px"></div>
-
-        <!-- Benzer Filmler -->
-        <div class="sec-head" style="margin-top:24px">
-          <h2>Benzer Tavsiye Filmler</h2>
-        </div>
-        <div class="movie-grid" id="similarMoviesGrid" style="grid-template-columns:repeat(auto-fill, minmax(160px, 1fr))"></div>
-
-        <!-- Yorumlar -->
-        <div style="margin-top:40px;border-top:1px solid var(--line);padding-top:24px">
-          <div class="sec-head">
-            <h2 id="commentsTitle">İzleyici Yorumları (0)</h2>
-          </div>
-          <div style="background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:20px">
-            <textarea id="commentInput" style="width:100%;min-height:80px;background:var(--input-bg);border:1px solid var(--line);border-radius:6px;padding:10px;color:var(--tx);font-family:inherit;font-size:13.5px;outline:none;resize:vertical;margin-bottom:10px" placeholder="Film hakkında yorumunuzu paylaşın…"></textarea>
-            <div style="display:flex;justify-content:flex-end">
-              <button class="btn" id="postCommentBtn">Yorum Yap</button>
-            </div>
-          </div>
-
-          <div style="display:flex;flex-direction:column;gap:12px" id="commentList"></div>
-        </div>
-      </div>
+      <div style="display:flex;flex-direction:column;gap:12px" id="commentList"></div>
     </section>
   </main>
 
@@ -213,9 +410,7 @@
           slugify(m.title) === filmSlug
         );
       }
-      if (!movie && movieId) {
-        movie = MOVIES.find(m => m.id === movieId);
-      }
+      if (!movie && movieId) movie = MOVIES.find(m => m.id === movieId);
       if (!movie) movie = MOVIES[0];
 
       const cleanQuality = (movie.quality || '1080p').replace(/\s*(Full\s*HD|FHD|HD|SD)/gi, '').trim();
@@ -224,14 +419,13 @@
       document.getElementById('breadcrumbTitle').textContent = movie.title;
       document.getElementById('detailTitle').textContent = movie.title;
       document.getElementById('detailOriginalTitle').textContent = movie.originalTitle;
+      document.getElementById('aboutHeroBg').style.backgroundImage = `url('${movie.banner || movie.poster}')`;
 
       const posterEl = document.getElementById('detailPoster');
       posterEl.referrerPolicy = 'no-referrer';
       posterEl.src = movie.poster;
       posterEl.alt = movie.title;
 
-      document.getElementById('detailImdbSide').textContent = `⭐ ${movie.imdb} / 10`;
-      document.getElementById('detailDirector').textContent = movie.director;
       document.getElementById('detailYear').textContent = movie.year;
       document.getElementById('detailDuration').textContent = formatDuration(movie.duration);
       document.getElementById('detailCountry').textContent = movie.country;
@@ -240,15 +434,19 @@
       document.getElementById('detailQuality').textContent = cleanQuality;
       document.getElementById('detailSummary').textContent = movie.summary;
 
+      const dirLink = document.getElementById('detailDirectorLink');
+      dirLink.textContent = movie.director;
+      dirLink.href = `filmler.html?q=${encodeURIComponent(movie.director)}`;
+
+      if (movie.imdbId) {
+        document.getElementById('imdbExternalLink').href = `https://www.imdb.com/title/${movie.imdbId}/`;
+      }
+
       document.getElementById('detailGenreBadges').innerHTML = movie.genres.map(g => `
-        <span class="badge trans" style="background:var(--input-bg);color:var(--tx);margin-right:4px">${g}</span>
+        <a href="filmler.html?genre=${encodeURIComponent(g)}" class="badge trans" style="margin-right:4px">${g}</a>
       `).join('');
 
-      document.getElementById('detailCast').innerHTML = movie.cast.map(actor => `
-        <span style="background:var(--card);border:1px solid var(--line);padding:5px 12px;border-radius:4px;font-size:12.5px;font-weight:600">🎭 ${actor}</span>
-      `).join('');
-
-      // Dublaj & Altyazı İzleme Seçenekleri (Tıklanınca ayrı player sayfasını açar)
+      // Dublaj & Altyazı İzleme Seçenekleri + Fragman + Listem
       const isDub = movie.lang.includes("Dublaj");
       const isSub = movie.lang.includes("Altyazı");
       const isYerli = movie.lang.includes("Yerli");
@@ -263,23 +461,73 @@
       if (isYerli || (!isDub && !isSub)) {
         watchBtnsHtml += `<a href="${getWatchUrl(movie, 'yerli')}" class="watch-btn-dub">▶ Hemen İzle (${cleanQuality})</a>`;
       }
-      watchBtnsHtml += `<button class="btn g" id="toggleWatchlistBtn" style="padding:12px 18px;border-radius:8px;font-size:13.5px;margin-left:auto">⭐ Listeme Ekle</button>`;
+      const trailerQuery = encodeURIComponent(`${movie.originalTitle || movie.title} ${movie.year} official trailer`);
+      watchBtnsHtml += `<a href="https://www.youtube.com/results?search_query=${trailerQuery}" target="_blank" rel="noopener" class="trailer-btn">🎬 Fragman</a>`;
+      watchBtnsHtml += `<button class="trailer-btn" id="toggleWatchlistBtn">⭐ Listeme Ekle</button>`;
       document.getElementById('watchOptionsBox').innerHTML = watchBtnsHtml;
 
       const watchBtn = document.getElementById('toggleWatchlistBtn');
       function updateWatchBtn() {
         const inList = isInWatchlist(movie.id);
         watchBtn.textContent = inList ? '✓ Listemde' : '⭐ Listeme Ekle';
-        watchBtn.style.color = inList ? '#4ade80' : 'var(--tx)';
+        watchBtn.style.color = inList ? '#4ade80' : '#fff';
       }
       updateWatchBtn();
-      watchBtn.onclick = () => {
-        toggleWatchlist(movie.id);
-        updateWatchBtn();
-      };
+      watchBtn.onclick = () => { toggleWatchlist(movie.id); updateWatchBtn(); };
 
-      const similar = MOVIES.filter(m => m.id !== movie.id && m.genres.some(g => movie.genres.includes(g))).slice(0, 4);
-      document.getElementById('similarMoviesGrid').innerHTML = (similar.length ? similar : MOVIES.slice(0, 4)).map(m => renderMovieCard(m)).join('');
+      // 1-10 Puanlama Sistemi
+      const rateKey = `cine_rate_${movie.id}`;
+      function renderRatingBar() {
+        const savedRate = parseInt(localStorage.getItem(rateKey) || '0', 10);
+        document.getElementById('userRateStatus').textContent = savedRate
+          ? `Bu filme verdiğiniz puan: ${savedRate}/10`
+          : '1 ile 10 arasında puanınızı seçin';
+        let btns = '';
+        for (let i = 1; i <= 10; i++) {
+          btns += `<button type="button" class="rate-num-btn ${savedRate === i ? 'on' : ''}" onclick="setMovieRating(${i})">${i}</button>`;
+        }
+        document.getElementById('starRateBtns').innerHTML = btns;
+      }
+      window.setMovieRating = (val) => {
+        localStorage.setItem(rateKey, String(val));
+        renderRatingBar();
+      };
+      renderRatingBar();
+
+      // Başrol Oyuncuları (IMDb Fotoğraflı Kartlar)
+      const photosMap = (typeof ACTOR_PHOTOS !== 'undefined') ? ACTOR_PHOTOS : {};
+      document.getElementById('detailCast').innerHTML = (movie.cast || []).map(actor => {
+        const photo = photosMap[actor];
+        const initials = actor.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
+        const avatarHtml = photo
+          ? `<img class="cast-avatar" src="${photo}" alt="${actor}" referrerpolicy="no-referrer">`
+          : `<div class="cast-avatar-fallback">${initials}</div>`;
+        return `
+          <a href="filmler.html?q=${encodeURIComponent(actor)}" class="cast-card" title="${actor} filmlerini gör">
+            ${avatarHtml}
+            <div>
+              <div class="cast-name">${actor}</div>
+              <div class="cast-role">Başrol Oyuncusu</div>
+            </div>
+          </a>
+        `;
+      }).join('');
+
+      // Etiketler
+      const tags = [
+        `${movie.title} izle`,
+        `${movie.originalTitle} ${movie.year}`,
+        `${movie.year} filmleri`,
+        ...movie.genres.map(g => `${g} filmleri`),
+        `${cleanQuality} izle`
+      ];
+      document.getElementById('detailTags').innerHTML = tags.map(t => `
+        <a href="filmler.html?q=${encodeURIComponent(movie.title)}" class="tag-chip">#${t}</a>
+      `).join('');
+
+      // Benzer Filmler
+      const similar = MOVIES.filter(m => m.id !== movie.id && m.genres.some(g => movie.genres.includes(g))).slice(0, 6);
+      document.getElementById('similarMoviesGrid').innerHTML = (similar.length ? similar : MOVIES.slice(0, 6)).map(m => renderMovieCard(m)).join('');
 
       // Gerçek Dinamik Yorumlar
       const commentStorageKey = `cine_comments_${movie.id}`;
