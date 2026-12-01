@@ -3,9 +3,56 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Film İzle - CinePalto</title>
+  <title>Film Hakkında - CinePalto</title>
   <script>if (location.protocol !== 'file:') { document.write('<base href="/">'); }</script>
   <link rel="stylesheet" href="public/css/style.css">
+  <style>
+    .watch-options-box {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 22px 0 28px;
+      padding: 18px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      align-items: center;
+    }
+    .watch-btn-dub {
+      background: var(--ac);
+      color: #fff;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 14.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.15s, opacity 0.15s;
+      box-shadow: 0 4px 16px rgba(229, 9, 20, 0.35);
+    }
+    .watch-btn-dub:hover {
+      opacity: 0.92;
+      transform: translateY(-2px);
+    }
+    .watch-btn-sub {
+      background: #2563eb;
+      color: #fff;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 14.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.15s, opacity 0.15s;
+      box-shadow: 0 4px 16px rgba(37, 99, 235, 0.35);
+    }
+    .watch-btn-sub:hover {
+      opacity: 0.92;
+      transform: translateY(-2px);
+    }
+  </style>
 </head>
 <body>
   <header>
@@ -35,7 +82,6 @@
         <a href="iletisim.html">İletişim</a>
       </nav>
 
-      <!-- Arama Çubuğu -->
       <div class="search-wrap">
         <input id="q" placeholder="Film veya yönetmen ara…" aria-label="Ara" autocomplete="off">
         <button id="searchClrBtn" title="Temizle">×</button>
@@ -50,61 +96,29 @@
       <button class="btn g" id="themeBtn" title="Tema Değiştir">🌙</button>
 
       <div id="authArea">
-        <a href="profil.html" class="btn">
-          ⭐ Listem
-        </a>
+        <button onclick="openLoginModal()" class="btn">👤 Üye Girişi</button>
       </div>
     </div>
   </header>
 
-  <main class="w">
+  <main class="w" style="margin-bottom:60px">
     <!-- Breadcrumb -->
-    <div style="margin:16px 0 10px;font-size:12.5px;color:var(--tx-muted);display:flex;align-items:center;gap:6px">
+    <div style="margin:18px 0 12px;font-size:12.5px;color:var(--mut);display:flex;align-items:center;gap:6px">
       <a href="index.html">Ana Sayfa</a> <span>›</span>
       <a href="filmler.html">Filmler</a> <span>›</span>
       <span id="breadcrumbTitle" style="color:var(--tx);font-weight:700">Film Adı</span>
     </div>
 
-    <!-- Webteizle Video Oynatıcı Alanı -->
-    <section class="watch-container">
-      <div class="player-wrapper" id="playerWrap">
-        <div class="player-mock-ui" id="playerMock">
-          <div style="display:flex;justify-content:space-between;align-items:center;color:#fff">
-            <span id="playerMovieTitle" style="font-weight:800;font-size:15px">Dune: Part Two</span>
-            <span class="badge orange" id="playerQualityBadge">4K UHD HDR</span>
-          </div>
-
-          <div class="player-big-play" id="playTrigger" title="Filmi Başlat">▶</div>
-
-          <div style="display:flex;align-items:center;gap:14px;color:#fff;font-size:13px">
-            <button style="background:none;border:0;color:#fff;font-size:16px;cursor:pointer">⏯</button>
-            <span style="font-size:12px;color:#cbd5e1">00:45 / 02:46:00</span>
-            <div class="video-progress-bar"><div class="video-progress-fill"></div></div>
-            <button style="background:none;border:0;color:#fff;font-size:13px;cursor:pointer">🔊</button>
-            <button style="background:none;border:0;color:#fff;font-size:13px;cursor:pointer">⚙ 1080p</button>
-            <button style="background:none;border:0;color:#fff;font-size:15px;cursor:pointer">⛶</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Webteizle Alternatif Sunucu ve Araç Çubuğu -->
-      <div class="source-switcher-bar">
-        <div class="source-tabs" id="sourceTabs"></div>
-
-        <div style="display:flex;gap:8px">
-          <button class="btn g" id="toggleWatchlistBtn" style="font-size:12.5px">⭐ Listeme Ekle</button>
-          <button class="btn g" onclick="alert('Işıklar kapatıldı.');" style="font-size:12.5px">💡 Işıkları Kapat</button>
-          <button class="btn g" onclick="alert('Bildirim alındı.');" style="font-size:12.5px">⚠️ Hata Bildir</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Film Detayları İki Kolonlu Yerleşim -->
-    <section class="movie-detail-grid" id="details">
+    <!-- Film Hakkında İki Kolonlu Yerleşim (Playersız) -->
+    <section class="movie-detail-grid" id="details" style="margin-top:14px">
       <!-- Sol Afiş ve Bilgi Kartı -->
       <div class="detail-poster-wrap">
         <img id="detailPoster" src="" alt="Film Afişi">
         <div class="detail-meta-list">
+          <div class="detail-meta-row">
+            <b>IMDb Puanı:</b>
+            <span id="detailImdbSide" style="color:var(--ac2);font-weight:800">-</span>
+          </div>
           <div class="detail-meta-row">
             <b>Yönetmen:</b>
             <span id="detailDirector">-</span>
@@ -128,25 +142,30 @@
         </div>
       </div>
 
-      <!-- Sağ Ana Bilgiler -->
+      <!-- Sağ Ana Bilgiler ve İzleme Seçenekleri -->
       <div class="detail-main-info">
-        <div style="display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap">
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap">
           <span class="badge gold" id="detailImdb">⭐ 8.6</span>
-          <span class="badge orange" id="detailQuality">4K UHD</span>
+          <span class="badge red" id="detailQuality">1080p</span>
           <span id="detailGenreBadges"></span>
         </div>
 
         <h1 id="detailTitle">Film Başlığı</h1>
         <div class="original-title" id="detailOriginalTitle">Orijinal Başlık</div>
 
+        <!-- Dublaj / Altyazılı İzleme Butonları (Tıklanınca Player Sayfasına Gider) -->
+        <div class="watch-options-box" id="watchOptionsBox">
+          <!-- JS tarafından doldurulacak -->
+        </div>
+
         <h3 style="font-size:16px;font-weight:800;margin-bottom:8px;color:var(--tx)">Film Konusu & Özeti</h3>
-        <p style="font-size:14px;line-height:1.7;color:var(--tx);opacity:0.9;margin-bottom:24px" id="detailSummary">Film konusu burada yer alır...</p>
+        <p style="font-size:14.5px;line-height:1.75;color:var(--tx);opacity:0.92;margin-bottom:24px" id="detailSummary">Film konusu burada yer alır...</p>
 
         <h3 style="font-size:16px;font-weight:800;margin-bottom:10px;color:var(--tx)">Oyuncular</h3>
-        <div id="detailCast" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:30px"></div>
+        <div id="detailCast" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:32px"></div>
 
         <!-- Benzer Filmler -->
-        <div class="sec-head" style="margin-top:20px">
+        <div class="sec-head" style="margin-top:24px">
           <h2>Benzer Tavsiye Filmler</h2>
         </div>
         <div class="movie-grid" id="similarMoviesGrid" style="grid-template-columns:repeat(auto-fill, minmax(160px, 1fr))"></div>
@@ -168,6 +187,15 @@
       </div>
     </section>
   </main>
+
+  <footer>
+    <div class="w">
+      <div class="footer-bottom" style="border-top:0;padding-top:0">
+        <span>© 2026 CinePalto.com — Tüm hakları saklıdır.</span>
+        <span>1080p & 720p Film İzleme Platformu</span>
+      </div>
+    </div>
+  </footer>
 
   <script src="public/js/app.js"></script>
   <script>
@@ -192,16 +220,17 @@
 
       const cleanQuality = (movie.quality || '1080p').replace(/\s*(Full\s*HD|FHD|HD|SD)/gi, '').trim();
 
-      document.title = `${movie.title} (${movie.year}) ${cleanQuality} Film İzle - CinePalto`;
+      document.title = `${movie.title} (${movie.year}) Hakkında & İzle - CinePalto`;
       document.getElementById('breadcrumbTitle').textContent = movie.title;
-      document.getElementById('playerMovieTitle').textContent = movie.title;
-      document.getElementById('playerQualityBadge').textContent = cleanQuality;
       document.getElementById('detailTitle').textContent = movie.title;
       document.getElementById('detailOriginalTitle').textContent = movie.originalTitle;
+
       const posterEl = document.getElementById('detailPoster');
       posterEl.referrerPolicy = 'no-referrer';
       posterEl.src = movie.poster;
       posterEl.alt = movie.title;
+
+      document.getElementById('detailImdbSide').textContent = `⭐ ${movie.imdb} / 10`;
       document.getElementById('detailDirector').textContent = movie.director;
       document.getElementById('detailYear').textContent = movie.year;
       document.getElementById('detailDuration').textContent = formatDuration(movie.duration);
@@ -219,12 +248,23 @@
         <span style="background:var(--card);border:1px solid var(--line);padding:5px 12px;border-radius:4px;font-size:12.5px;font-weight:600">🎭 ${actor}</span>
       `).join('');
 
-      const sourceTabs = document.getElementById('sourceTabs');
-      sourceTabs.innerHTML = movie.sources.map((src, i) => `
-        <button class="source-tab ${i === 0 ? 'active' : ''}" onclick="switchSource(this, '${src.name}')">
-          🎬 ${src.name} <span style="font-size:11px;opacity:0.8">(${src.lang})</span>
-        </button>
-      `).join('');
+      // Dublaj & Altyazı İzleme Seçenekleri (Tıklanınca ayrı player sayfasını açar)
+      const isDub = movie.lang.includes("Dublaj");
+      const isSub = movie.lang.includes("Altyazı");
+      const isYerli = movie.lang.includes("Yerli");
+
+      let watchBtnsHtml = '';
+      if (isDub) {
+        watchBtnsHtml += `<a href="${getWatchUrl(movie, 'dublaj')}" class="watch-btn-dub">🎙️ Türkçe Dublaj İzle</a>`;
+      }
+      if (isSub) {
+        watchBtnsHtml += `<a href="${getWatchUrl(movie, 'altyazi')}" class="watch-btn-sub">💬 Türkçe Altyazılı İzle</a>`;
+      }
+      if (isYerli || (!isDub && !isSub)) {
+        watchBtnsHtml += `<a href="${getWatchUrl(movie, 'yerli')}" class="watch-btn-dub">▶ Hemen İzle (${cleanQuality})</a>`;
+      }
+      watchBtnsHtml += `<button class="btn g" id="toggleWatchlistBtn" style="padding:12px 18px;border-radius:8px;font-size:13.5px;margin-left:auto">⭐ Listeme Ekle</button>`;
+      document.getElementById('watchOptionsBox').innerHTML = watchBtnsHtml;
 
       const watchBtn = document.getElementById('toggleWatchlistBtn');
       function updateWatchBtn() {
@@ -241,7 +281,7 @@
       const similar = MOVIES.filter(m => m.id !== movie.id && m.genres.some(g => movie.genres.includes(g))).slice(0, 4);
       document.getElementById('similarMoviesGrid').innerHTML = (similar.length ? similar : MOVIES.slice(0, 4)).map(m => renderMovieCard(m)).join('');
 
-      // Gerçek Dinamik Yorumlar (Sahte yorum yok)
+      // Gerçek Dinamik Yorumlar
       const commentStorageKey = `cine_comments_${movie.id}`;
       function loadComments() {
         try { return JSON.parse(localStorage.getItem(commentStorageKey) || '[]'); } catch(e) { return []; }
@@ -279,12 +319,6 @@
         renderComments();
       };
     });
-
-    function switchSource(btn, name) {
-      document.querySelectorAll('.source-tab').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      alert(`"${name}" kaynağına geçiş yapıldı.`);
-    }
   </script>
 </body>
 </html>
