@@ -386,7 +386,8 @@ async function logoutUser() {
   const u = getCurrentUser();
   u.isLoggedIn = false;
   localStorage.setItem('cine_user', JSON.stringify(u));
-  location.reload();
+  showToast("Başarıyla çıkış yapıldı.", "info", true);
+  window.location.href = (window.location.protocol === 'file:') ? 'index.html' : '/index.html';
 }
 
 function getRegisteredUsers() {
