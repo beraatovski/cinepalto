@@ -27,6 +27,19 @@ function getMovieUrl(movie) {
   return `/hakkinda/${encodeURIComponent(slug)}`;
 }
 
+function formatDuration(dur) {
+  const str = String(dur || '').trim();
+  if (!str) return '';
+  if (/\d+\s*s/i.test(str)) return str;
+  const mins = parseInt(str.replace(/\D/g, ''), 10);
+  if (isNaN(mins) || mins <= 0) return str;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (h > 0 && m > 0) return `${h}s ${m}dk`;
+  if (h > 0) return `${h}s`;
+  return `${m}dk`;
+}
+
 // [rank, title, originalTitle, year, duration, imdb, country, genres, director, lang]
 const RAW_TOP_100 = [
   [1, "Esaretin Bedeli", "The Shawshank Redemption", 1994, "142 dk", 9.3, "ABD", ["Dram"], "Frank Darabont", "Türkçe Dublaj & Altyazı"],
@@ -490,7 +503,7 @@ function renderMovieCard(movie, showRank = false) {
           <h3 class="movie-title" title="${movie.title}">${movie.title}</h3>
         </a>
         <div class="movie-meta">
-          <span>${movie.duration}</span>
+          <span>${formatDuration(movie.duration)}</span>
           ${imdbExtra}
         </div>
       </div>
