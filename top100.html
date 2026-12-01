@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>IMDb Top 100 Filmleri - CinePalto</title>
+  <link rel="stylesheet" href="public/css/style.css">
+  <style>
+    .top100-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 22px;
+    }
+    .top100-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 44px;
+    }
+    .top100-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 16px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .top100-row:hover {
+      border-color: var(--ac);
+      background: var(--hover-bg);
+    }
+    .top100-rank {
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--ac);
+      min-width: 44px;
+      text-align: center;
+    }
+    .top100-row img {
+      width: 48px;
+      height: 68px;
+      object-fit: cover;
+      border-radius: 6px;
+      flex: none;
+    }
+    .top100-row-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .top100-row-info h3 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--tx);
+      margin-bottom: 3px;
+    }
+    .top100-row-info p {
+      font-size: 12.5px;
+      color: var(--mut);
+    }
+    .top100-row-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: none;
+    }
+    @media (max-width: 680px) {
+      .top100-row-meta {
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 4px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="w nav">
+      <a class="logo" href="index.html" aria-label="CinePalto Ana Sayfa">
+        <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true">
+          <defs>
+            <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ff3b47"/>
+              <stop offset="1" stop-color="#a30610"/>
+            </linearGradient>
+          </defs>
+          <rect x="1" y="1" width="38" height="38" rx="10" fill="url(#lg)"/>
+          <path d="M15 11.5v17l14-8.5z" fill="#fff"/>
+          <rect x="8" y="31" width="24" height="2.5" rx="1.25" fill="#fff" opacity=".9"/>
+          <rect x="8" y="31" width="14" height="2.5" rx="1.25" fill="#ffb400"/>
+        </svg>
+        <span>cine<b>palto</b><span style="font-size:15px;color:var(--mut);font-weight:600">.com</span></span>
+      </a>
+
+      <nav>
+        <a href="index.html">Ana Sayfa</a>
+        <a href="filmler.html">Filmler</a>
+        <a href="top100.html" class="on">IMDb Top 100</a>
+        <a href="javascript:void(0)" id="nav_random">Rastgele</a>
+        <a href="topluluk.html">Topluluk</a>
+        <a href="iletisim.html">İletişim</a>
+      </nav>
+
+      <div class="search-wrap">
+        <input id="q" placeholder="Film veya yönetmen ara…" aria-label="Ara" autocomplete="off">
+        <button id="searchClrBtn" title="Temizle">×</button>
+        <button id="searchBtn" title="Ara" aria-label="Ara">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+        </button>
+        <div id="searchDropdown" class="search-dropdown"></div>
+      </div>
+
+      <button class="btn g" id="themeBtn" title="Tema Değiştir">🌙</button>
+
+      <div id="authArea">
+        <button onclick="openLoginModal()" class="btn">👤 Üye Girişi</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="w">
+    <div style="margin:24px 0 18px;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px">
+      <div>
+        <h1 style="font-size:26px;font-weight:900;margin-bottom:4px">⭐ IMDb Top 100 Filmleri</h1>
+        <p style="color:var(--mut);font-size:13.5px">Sinema tarihinin en yüksek puanlı 100 başyapıtı — sıralı ve 1080p izleme seçenekleriyle.</p>
+      </div>
+      <span id="top100Count" class="badge gold" style="font-size:12.5px;padding:6px 12px">100 Film</span>
+    </div>
+
+    <!-- Araç Çubuğu -->
+    <div class="top100-toolbar">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;flex:1;min-width:240px">
+        <input type="text" id="t100_search" class="form-input" placeholder="Top 100 içinde film veya yönetmen ara…" style="max-width:300px">
+        <select id="t100_genre" class="form-select" style="max-width:190px">
+          <option value="">Tüm Türler</option>
+          <option value="Dram">Dram</option>
+          <option value="Suç">Suç</option>
+          <option value="Aksiyon">Aksiyon</option>
+          <option value="Macera">Macera</option>
+          <option value="Bilim Kurgu">Bilim Kurgu</option>
+          <option value="Gerilim">Gerilim</option>
+          <option value="Animasyon">Animasyon</option>
+          <option value="Komedi">Komedi</option>
+          <option value="Fantastik">Fantastik</option>
+          <option value="Savaş">Savaş</option>
+          <option value="Biyografi">Biyografi</option>
+          <option value="Gizem">Gizem</option>
+        </select>
+      </div>
+
+      <div style="display:flex;gap:6px">
+        <button type="button" id="viewGridBtn" class="btn" style="padding:7px 14px;font-size:12.5px">🎞️ Afiş</button>
+        <button type="button" id="viewListBtn" class="btn g" style="padding:7px 14px;font-size:12.5px">📋 Sıralı Liste</button>
+      </div>
+    </div>
+
+    <!-- İçerik Alanı -->
+    <div id="top100Container"></div>
+  </main>
+
+  <footer>
+    <div class="w">
+      <div class="footer-bottom" style="border-top:0;padding-top:0">
+        <span>© 2026 CinePalto.com — IMDb Top 100 Arşivi</span>
+        <span>1080p & 720p Film İzleme Platformu</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="public/js/app.js"></script>
+  <script>
+    let currentView = 'grid';
+
+    function renderTop100() {
+      const q = document.getElementById('t100_search').value.trim().toLowerCase();
+      const genre = document.getElementById('t100_genre').value;
+
+      const list = MOVIES
+        .slice()
+        .sort((a, b) => (a.rank || 999) - (b.rank || 999) || b.imdb - a.imdb)
+        .filter(m => {
+          if (q && !m.title.toLowerCase().includes(q) && !(m.originalTitle || '').toLowerCase().includes(q) && !(m.director || '').toLowerCase().includes(q)) return false;
+          if (genre && !m.genres.includes(genre)) return false;
+          return true;
+        });
+
+      document.getElementById('top100Count').textContent = `${list.length} Film`;
+      const container = document.getElementById('top100Container');
+
+      if (list.length === 0) {
+        container.innerHTML = `<div style="padding:48px 20px;text-align:center;color:var(--mut);background:var(--card);border:1px solid var(--line);border-radius:12px">Aradığınız kriterde film bulunamadı.</div>`;
+        return;
+      }
+
+      if (currentView === 'grid') {
+        container.innerHTML = `<div class="movie-grid">${list.map(m => renderMovieCard(m, true)).join('')}</div>`;
+      } else {
+        container.innerHTML = `<div class="top100-list">${list.map((m, idx) => {
+          const rank = m.rank || (idx + 1);
+          const qualityLabel = (m.quality || '1080p').replace(/\s*(Full\s*HD|FHD|HD|SD)/gi, '').trim();
+          return `
+            <a href="film.html?id=${m.id}" class="top100-row">
+              <div class="top100-rank">#${rank}</div>
+              <img src="${m.poster}" alt="${m.title}" loading="lazy">
+              <div class="top100-row-info">
+                <h3>${m.title} <span style="font-weight:400;color:var(--mut);font-size:13px">(${m.originalTitle || ''})</span></h3>
+                <p>${m.year} • ${m.duration} • ${m.director} • ${m.genres.join(', ')}</p>
+              </div>
+              <div class="top100-row-meta">
+                <span class="badge" style="background:#222;color:#fff">${qualityLabel}</span>
+                <span class="badge gold">⭐ ${m.imdb}</span>
+              </div>
+            </a>
+          `;
+        }).join('')}</div>`;
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderTop100();
+      document.getElementById('t100_search').addEventListener('input', renderTop100);
+      document.getElementById('t100_genre').addEventListener('change', renderTop100);
+
+      const gridBtn = document.getElementById('viewGridBtn');
+      const listBtn = document.getElementById('viewListBtn');
+      gridBtn.addEventListener('click', () => {
+        currentView = 'grid';
+        gridBtn.className = 'btn';
+        listBtn.className = 'btn g';
+        renderTop100();
+      });
+      listBtn.addEventListener('click', () => {
+        currentView = 'list';
+        listBtn.className = 'btn';
+        gridBtn.className = 'btn g';
+        renderTop100();
+      });
+    });
+  </script>
+</body>
+</html>

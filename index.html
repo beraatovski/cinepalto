@@ -30,6 +30,7 @@
       <nav>
         <a href="index.html" class="on">Ana Sayfa</a>
         <a href="filmler.html">Filmler</a>
+        <a href="top100.html">IMDb Top 100</a>
         <a href="javascript:void(0)" id="nav_random">Rastgele</a>
         <a href="topluluk.html">Topluluk</a>
         <a href="iletisim.html">İletişim</a>
@@ -89,10 +90,10 @@
       <div class="movie-grid" id="trendingGrid"></div>
     </section>
 
-    <!-- 1080p & 4K Yeni Eklenen Filmler -->
+    <!-- 1080p Yeni Eklenen Filmler -->
     <section>
       <div class="sec-head">
-        <h2>🎬 Yeni Eklenen Full HD Filmler</h2>
+        <h2>🎬 Yeni Eklenen Filmler</h2>
         <a href="filmler.html?sort=newest" class="view-all">Film Arşivi →</a>
       </div>
       <div class="movie-grid" id="recentGrid"></div>
@@ -101,8 +102,8 @@
     <!-- IMDb Zirvesi & Başyapıtlar -->
     <section>
       <div class="sec-head">
-        <h2>⭐ IMDb Top 250 Başyapıtlar</h2>
-        <a href="filmler.html?min_imdb=8.5" class="view-all">Tüm Listeyi Gör →</a>
+        <h2>⭐ IMDb Top 100 Başyapıtlar</h2>
+        <a href="top100.html" class="view-all">Tüm Listeyi Gör (100 Film) →</a>
       </div>
       <div class="movie-grid" id="topRatedGrid"></div>
     </section>
@@ -114,11 +115,10 @@
       <div class="footer-grid">
         <div>
           <a class="logo" href="index.html">
-            <div class="logo-icon-box" style="width:32px;height:32px;font-size:15px">▶</div>
-            <span>cine<b>palto</b><span class="dot-info">.info</span></span>
+            <span>cine<b>palto</b><span style="font-size:15px;color:var(--mut);font-weight:600">.com</span></span>
           </a>
           <p class="footer-desc">
-            CinePalto; Webteizle esintili modern koyu arayüzü, 1080p/4K kaynakları ve reklamsız izleme deneyimi ile sinemaseverlerin buluşma noktasıdır.
+            CinePalto; modern koyu arayüzü, 1080p/720p kaynakları ve kesintisiz izleme deneyimi ile sinemaseverlerin buluşma noktasıdır.
           </p>
         </div>
 
@@ -127,7 +127,7 @@
           <ul>
             <li><a href="filmler.html?lang=Türkçe Dublaj">Türkçe Dublaj Filmler</a></li>
             <li><a href="filmler.html?lang=Türkçe Altyazı">Türkçe Altyazılı Filmler</a></li>
-            <li><a href="filmler.html?min_imdb=8.5">IMDb 8.5+ Başyapıtlar</a></li>
+            <li><a href="top100.html">IMDb Top 100 Başyapıtlar</a></li>
             <li><a href="filmler.html?lang=Yerli Yapım">Yerli Türk Filmleri</a></li>
           </ul>
         </div>
@@ -153,8 +153,8 @@
       </div>
 
       <div class="footer-bottom">
-        <span>© 2026 CinePalto.info - Webteizle Tasarım Uyarlandırması.</span>
-        <span>Full HD 1080p & 4K Film İzleme Portalı</span>
+        <span>© 2026 CinePalto.com — Tüm hakları saklıdır.</span>
+        <span>1080p & 720p Film İzleme Portalı</span>
       </div>
     </div>
   </footer>
@@ -204,14 +204,14 @@
     document.addEventListener('DOMContentLoaded', () => {
       renderHero();
 
-      const trending = MOVIES.filter(m => m.trending);
-      document.getElementById('trendingGrid').innerHTML = trending.map(renderMovieCard).join('');
+      const trending = MOVIES.filter(m => m.trending).slice(0, 12);
+      document.getElementById('trendingGrid').innerHTML = trending.map(m => renderMovieCard(m)).join('');
 
-      const recents = [...MOVIES].sort((a, b) => b.year - a.year);
-      document.getElementById('recentGrid').innerHTML = recents.map(renderMovieCard).join('');
+      const recents = [...MOVIES].sort((a, b) => b.year - a.year).slice(0, 12);
+      document.getElementById('recentGrid').innerHTML = recents.map(m => renderMovieCard(m)).join('');
 
-      const topRated = [...MOVIES].sort((a, b) => b.imdb - a.imdb);
-      document.getElementById('topRatedGrid').innerHTML = topRated.map(renderMovieCard).join('');
+      const topRated = [...MOVIES].sort((a, b) => (a.rank || 999) - (b.rank || 999) || b.imdb - a.imdb).slice(0, 12);
+      document.getElementById('topRatedGrid').innerHTML = topRated.map(m => renderMovieCard(m, true)).join('');
     });
   </script>
 </body>
