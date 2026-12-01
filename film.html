@@ -418,7 +418,10 @@
     <section>
       <div class="sec-head">
         <h2>Başrol Oyuncuları</h2>
-        <a id="imdbExternalLink" href="https://www.imdb.com/" target="_blank" rel="noopener" class="view-all">IMDb Sayfası ↗</a>
+        <div style="display:flex;align-items:center;gap:10px">
+          <button type="button" id="adminCastManageBtn" class="btn g" style="display:none;padding:5px 12px;font-size:12px">🎭 Oyuncuları Yönet</button>
+          <a id="imdbExternalLink" href="https://www.imdb.com/" target="_blank" rel="noopener" class="view-all">IMDb Sayfası ↗</a>
+        </div>
       </div>
       <div class="cast-grid" id="detailCast"></div>
     </section>
@@ -466,7 +469,7 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="public/js/app.js?v=14"></script>
+  <script src="public/js/app.js?v=17"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(window.location.search);
@@ -678,24 +681,34 @@
 
       // Başrol Oyuncuları (IMDb İlk 10 Oyuncu + Karakter Adı + Fotoğraf)
       const photosMap = (typeof ACTOR_PHOTOS !== 'undefined') ? ACTOR_PHOTOS : {};
-      document.getElementById('detailCast').innerHTML = (movie.cast || []).slice(0, 10).map(item => {
-        const actorName = (typeof item === 'string') ? item : (item.name || '');
-        const actorRole = (typeof item === 'object' && item.role) ? item.role : 'Oyuncu';
-        const photo = photosMap[actorName];
-        const initials = actorName.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
-        const avatarHtml = photo
-          ? `<img class="cast-avatar" src="${photo}" alt="${actorName}" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="cast-avatar-fallback" style="display:none">${initials}</div>`
-          : `<div class="cast-avatar-fallback">${initials}</div>`;
-        return `
-          <a href="filmler.html?q=${encodeURIComponent(actorName)}" class="cast-card" title="${actorName} filmlerini gör">
-            ${avatarHtml}
-            <div style="min-width:0">
-              <div class="cast-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${actorName}</div>
-              <div class="cast-role" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${actorRole}</div>
-            </div>
-          </a>
-        `;
-      }).join('');
+      function renderDetailCast() {
+        const latestMovie = MOVIES.find(m => m.id === movie.id) || movie;
+        document.getElementById('detailCast').innerHTML = (latestMovie.cast || []).slice(0, 10).map(item => {
+          const actorName = (typeof item === 'string') ? item : (item.name || '');
+          const actorRole = (typeof item === 'object' && item.role) ? item.role : 'Oyuncu';
+          const photo = (typeof item === 'object' && item.photo) ? item.photo : photosMap[actorName];
+          const initials = actorName.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
+          const avatarHtml = photo
+            ? `<img class="cast-avatar" src="${photo}" alt="${actorName}" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="cast-avatar-fallback" style="display:none">${initials}</div>`
+            : `<div class="cast-avatar-fallback">${initials}</div>`;
+          return `
+            <a href="filmler.html?q=${encodeURIComponent(actorName)}" class="cast-card" title="${actorName} filmlerini gör">
+              ${avatarHtml}
+              <div style="min-width:0">
+                <div class="cast-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${actorName}</div>
+                <div class="cast-role" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${actorRole}</div>
+              </div>
+            </a>
+          `;
+        }).join('');
+      }
+      renderDetailCast();
+
+      const adminCastBtn = document.getElementById('adminCastManageBtn');
+      if (adminCastBtn && isAdmin()) {
+        adminCastBtn.style.display = 'inline-flex';
+        adminCastBtn.onclick = () => openAdminCastModal(movie.id, renderDetailCast);
+      }
 
       // Etiketler
       const tags = [
