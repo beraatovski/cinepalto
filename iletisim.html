@@ -191,10 +191,10 @@
             if (banner) banner.style.display = 'block';
             formEl.reset();
           } else {
-            alert('Gönderim hatası: ' + (data.message || 'Lütfen tekrar deneyin.'));
+            showToast('Gönderim hatası: ' + (data.message || 'Lütfen tekrar deneyin.'), 'error');
           }
         } catch (err) {
-          alert('Bağlantı hatası! Lütfen tekrar deneyin.');
+          showToast('Bağlantı hatası! Lütfen tekrar deneyin.', 'error');
         } finally {
           submitBtn.disabled = false;
           submitBtn.textContent = 'Gönder';
