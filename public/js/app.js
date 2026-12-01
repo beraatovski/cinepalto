@@ -3,7 +3,7 @@
  * Veritabanı: IMDb Top 100 Listesi (Sadece 1080p ve altı)
  */
 
-const DB_VERSION = 'imdb_top_100_v6';
+const DB_VERSION = 'imdb_top_100_v7';
 
 function slugify(text) {
   return String(text || '')
@@ -193,7 +193,7 @@ const IMDB_POSTERS = {
     "51":  "https://m.media-amazon.com/images/M/MV5BODZhOWI1ODgtMzdiOS00YjNkLTgwOGUtYmIyZDg5ZmQwMzQ1XkEyXkFqcGc@._V1_UX500_.jpg",
     "92":  "https://m.media-amazon.com/images/M/MV5BNjU0NDFkMTQtZWY5OS00MmZhLTg3Y2QtZmJhMzMzMWYyYjc2XkEyXkFqcGc@._V1_UX500_.jpg",
     "20":  "https://m.media-amazon.com/images/M/MV5BY2IzNzMxZjctZjUxZi00YzAxLTk3ZjMtODFjODdhMDU5NDM1XkEyXkFqcGc@._V1_UX500_.jpg",
-    "59":  "https://m.media-amazon.com/images/M/MV5BNmUyZDE0MzctZjllOS00NTliLTllZTgtNzFjNThkNzMwMmJjXkEyXkFqcGc@._V1_UX500_.jpg",
+    "59":  "https://m.media-amazon.com/images/M/MV5BMjExMTg5OTU0NF5BMl5BanBnXkFtZTcwMjMxMzMzMw@@._V1_UX500_.jpg",
     "86":  "https://m.media-amazon.com/images/M/MV5BMGJiNzllYjktODAzNS00OGUzLTlmY2MtMjA2ZTZhYTY1OTc4XkEyXkFqcGc@._V1_UX500_.jpg",
     "69":  "https://m.media-amazon.com/images/M/MV5BODZhMWJlNjYtNDExNC00MTIzLTllM2ItOGQ2NGVjNDQ3MzkzXkEyXkFqcGc@._V1_UX500_.jpg",
     "54":  "https://m.media-amazon.com/images/M/MV5BMTljNzc4YWEtYTZlMS00ODMyLWIwMTAtNWQxY2VkMDEwYTk5XkEyXkFqcGc@._V1_UX500_.jpg",
@@ -243,7 +243,7 @@ const IMDB_POSTERS = {
     "21":  "https://m.media-amazon.com/images/M/MV5BYTU4YTA2NDctNzc3ZS00ZDczLThiMWEtYTU1Zjg4Nzk4ZDE3XkEyXkFqcGc@._V1_UX500_.jpg",
     "56":  "https://m.media-amazon.com/images/M/MV5BMGQ3Y2Q4NjktN2E4Ny00Y2Q2LTliZDUtZTNiNjRhY2I0NGIyXkEyXkFqcGc@._V1_UX500_.jpg",
     "46":  "https://m.media-amazon.com/images/M/MV5BNWEzN2U1YTYtYTQyMS00NTVkLWE2NGQtZWFlMmM0MDNjMmRiXkEyXkFqcGc@._V1_UX500_.jpg",
-    "75":  "https://m.media-amazon.com/images/M/MV5BZTI1YTBiNmEtYWUxZi00YzFkLWIzNjMtMmZjMmY2NzM0ZWMzXkEyXkFqcGc@._V1_UX500_.jpg",
+    "75":  "https://m.media-amazon.com/images/M/MV5BZTA3OWVjOWItNjE1NS00NzZiLWE1MjgtZDZhMWI1ZTlkNzYwXkEyXkFqcGc@._V1_UX500_.jpg",
     "79":  "https://m.media-amazon.com/images/M/MV5BNzY3OWQ5NDktNWQ2OC00ZjdlLThkMmItMDhhNDk3NTFiZGU4XkEyXkFqcGc@._V1_UX500_.jpg",
     "84":  "https://m.media-amazon.com/images/M/MV5BNzc4ZWQ3NmYtODE0Ny00YTQ4LTlkZWItNTBkMGQ0MmUwMmJlXkEyXkFqcGc@._V1_UX500_.jpg",
     "32":  "https://m.media-amazon.com/images/M/MV5BMjEwNmEwYjgtNTk3ZC00NjljLTg5ZDctZTY3ZGQwZjRkZmQxXkEyXkFqcGc@._V1_UX500_.jpg",
@@ -554,8 +554,8 @@ function toggleWatchlist(id) {
   return list.includes(id);
 }
 
-// Film Kartı HTML Şablonu (Kapakta sadece 1080p / 720p / 480p ve yayın yılı)
-function renderMovieCard(movie, showRank = false) {
+// Film Kartı HTML Şablonu (Tüm kapaklarda standart düzen: sol üst IMDb, sağ üst dil, sol alt 1080p/720p, sağ alt yıl)
+function renderMovieCard(movie) {
   const isDub = movie.lang.includes("Dublaj");
   const isSub = movie.lang.includes("Altyazı");
   let langText = "YERLİ";
@@ -564,21 +564,13 @@ function renderMovieCard(movie, showRank = false) {
   else if (isSub) langText = "ALTYAZI";
 
   const qualityLabel = (movie.quality || '1080p').replace(/\s*(Full\s*HD|FHD|HD|SD)/gi, '').trim();
-  const rankBadge = (showRank && movie.rank)
-    ? `<span class="badge red" style="position:absolute;top:8px;left:8px;z-index:3">#${movie.rank}</span>`
-    : `<span class="badge badge-top-left gold">⭐ ${movie.imdb}</span>`;
-
-  const imdbExtra = (showRank && movie.rank)
-    ? `<span class="rating">⭐ ${movie.imdb}</span>`
-    : `<span style="color:var(--mut);font-weight:600">${movie.genres[0]}</span>`;
-
   const movieUrl = getMovieUrl(movie);
 
   return `
     <article class="movie-card" data-movie-id="${movie.id}">
       <div class="movie-poster">
         <img src="${movie.poster}" alt="${movie.title}" loading="lazy" referrerpolicy="no-referrer">
-        ${rankBadge}
+        <span class="badge badge-top-left gold">⭐ ${movie.imdb}</span>
         <span class="badge badge-top-right red">${langText}</span>
         <span class="badge badge-bottom-left" style="background:rgba(0,0,0,.85);color:#fff">${qualityLabel}</span>
         <span class="badge badge-bottom-right gold" style="font-size:11px;font-weight:800;letter-spacing:0.5px">${movie.year}</span>
@@ -592,7 +584,7 @@ function renderMovieCard(movie, showRank = false) {
         </a>
         <div class="movie-meta">
           <span>${formatDuration(movie.duration)}</span>
-          ${imdbExtra}
+          <span style="color:var(--mut);font-weight:600">${movie.genres[0]}</span>
         </div>
       </div>
     </article>
