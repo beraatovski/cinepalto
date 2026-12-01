@@ -139,7 +139,7 @@
       updateContactFormState();
       setTimeout(updateContactFormState, 700);
 
-      formEl.addEventListener('submit', (e) => {
+      formEl.addEventListener('submit', async (e) => {
         e.preventDefault();
         const user = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
         const isLogged = !!(user && user.isLoggedIn);
@@ -147,9 +147,48 @@
           if (typeof openLoginModal === 'function') openLoginModal();
           return;
         }
-        alert('Mesajınız başarıyla iletildi.');
-        formEl.reset();
-        updateContactFormState();
+
+        const submitBtn = document.getElementById('contactSubmitBtn');
+        const nameVal = document.getElementById('contactName').value.trim();
+        const emailVal = document.getElementById('contactEmail').value.trim();
+        const msgVal = document.getElementById('contactMessage').value.trim();
+        const typeText = typeEl.options[typeEl.selectedIndex].text;
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Gönderiliyor...';
+
+        try {
+          const res = await fetch('https://formsubmit.co/ajax/beratakkurt346@gmail.com', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+              _subject: `CinePalto İletişim: ${typeText}`,
+              _replyto: emailVal,
+              _template: 'table',
+              Bildirim_Turu: typeText,
+              Gonderen_Ad: nameVal,
+              Gonderen_Email: emailVal,
+              Uye_Durumu: isLogged ? `Üye (${user.email})` : 'Ziyaretçi (DMCA)',
+              Mesaj: msgVal
+            })
+          });
+          const data = await res.json();
+          if (res.ok && (data.success === 'true' || data.success === true)) {
+            alert('Mesajınız başarıyla iletildi! En kısa sürede dönüş yapılacaktır.');
+            formEl.reset();
+          } else {
+            alert('Mesaj gönderilirken bir sorun oluştu. Lütfen tekrar deneyin.');
+          }
+        } catch (err) {
+          alert('Bağlantı hatası! Lütfen internet bağlantınızı kontrol edip tekrar deneyin.');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Gönder';
+          updateContactFormState();
+        }
       });
     });
   </script>
