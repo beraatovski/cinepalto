@@ -234,7 +234,7 @@
       const checkedGenres = Array.from(document.querySelectorAll('#genrePills input:checked')).map(c => c.value);
 
       let filtered = MOVIES.filter(m => {
-        if (keyword && !m.title.toLowerCase().includes(keyword) && !m.director.toLowerCase().includes(keyword) && !(m.originalTitle || '').toLowerCase().includes(keyword) && !(m.cast || []).some(a => a.toLowerCase().includes(keyword))) return false;
+        if (keyword && !m.title.toLowerCase().includes(keyword) && !m.director.toLowerCase().includes(keyword) && !(m.originalTitle || '').toLowerCase().includes(keyword) && !(m.cast || []).some(a => ((typeof a === 'string' ? a : (a.name || '')) + ' ' + (a.role || '')).toLowerCase().includes(keyword))) return false;
         if (minImdb && m.imdb < minImdb) return false;
         if (lang && !m.lang.includes(lang)) return false;
         if (country && m.country !== country) return false;

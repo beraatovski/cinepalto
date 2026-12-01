@@ -123,8 +123,8 @@
     /* Oyuncu Kartları (Webteizle Hakkında Tarzı) */
     .cast-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 12px;
       margin-bottom: 32px;
     }
     .cast-card {
@@ -494,20 +494,22 @@
       };
       renderRatingBar();
 
-      // Başrol Oyuncuları (IMDb Fotoğraflı Kartlar)
+      // Başrol Oyuncuları (IMDb İlk 10 Oyuncu + Karakter Adı + Fotoğraf)
       const photosMap = (typeof ACTOR_PHOTOS !== 'undefined') ? ACTOR_PHOTOS : {};
-      document.getElementById('detailCast').innerHTML = (movie.cast || []).map(actor => {
-        const photo = photosMap[actor];
-        const initials = actor.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
+      document.getElementById('detailCast').innerHTML = (movie.cast || []).slice(0, 10).map(item => {
+        const actorName = (typeof item === 'string') ? item : (item.name || '');
+        const actorRole = (typeof item === 'object' && item.role) ? item.role : 'Oyuncu';
+        const photo = photosMap[actorName];
+        const initials = actorName.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
         const avatarHtml = photo
-          ? `<img class="cast-avatar" src="${photo}" alt="${actor}" referrerpolicy="no-referrer">`
+          ? `<img class="cast-avatar" src="${photo}" alt="${actorName}" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="cast-avatar-fallback" style="display:none">${initials}</div>`
           : `<div class="cast-avatar-fallback">${initials}</div>`;
         return `
-          <a href="filmler.html?q=${encodeURIComponent(actor)}" class="cast-card" title="${actor} filmlerini gör">
+          <a href="filmler.html?q=${encodeURIComponent(actorName)}" class="cast-card" title="${actorName} filmlerini gör">
             ${avatarHtml}
-            <div>
-              <div class="cast-name">${actor}</div>
-              <div class="cast-role">Başrol Oyuncusu</div>
+            <div style="min-width:0">
+              <div class="cast-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${actorName}</div>
+              <div class="cast-role" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${actorRole}</div>
             </div>
           </a>
         `;
