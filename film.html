@@ -466,7 +466,7 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="public/js/app.js?v=12"></script>
+  <script src="public/js/app.js?v=14"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(window.location.search);
@@ -502,7 +502,7 @@
       document.getElementById('detailDuration').textContent = formatDuration(movie.duration);
       document.getElementById('detailCountry').textContent = movie.country;
       document.getElementById('detailLang').textContent = movie.lang;
-      document.getElementById('detailImdb').textContent = `⭐ ${movie.imdb}`;
+      document.getElementById('detailImdb').textContent = `⭐ ${Number(movie.imdb).toFixed(1)}`;
       document.getElementById('detailQuality').textContent = cleanQuality;
       document.getElementById('detailSummary').textContent = movie.summary;
 
