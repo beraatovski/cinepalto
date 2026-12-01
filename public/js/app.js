@@ -288,10 +288,7 @@ const DEFAULT_MOVIES = RAW_TOP_100.map((m) => {
     featured: rank <= 5,
     trending: rank <= 12,
     editorPick: rank <= 20,
-    sources: [
-      { name: "CinePlayer Hızlı (1080p)", lang },
-      { name: "StreamVIP (720p)", lang: "Türkçe Altyazılı" }
-    ]
+    sources: []
   };
 });
 
@@ -916,7 +913,7 @@ function openMovieFormModal(movie = null) {
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
                 <div class="filter-group" style="margin-bottom:10px">
                   <label>Varsayılan Player Adı (Opsiyonel)</label>
-                  <input type="text" id="adm_player_name" class="form-input" placeholder="Örn: VidMoly, CinePlayer">
+                  <input type="text" id="adm_player_name" class="form-input" placeholder="Örn: VidMoly">
                 </div>
                 <div class="filter-group" style="margin-bottom:10px">
                   <label>Embed Dosyası Yükle</label>
@@ -986,7 +983,7 @@ function saveMovieFormSubmit(e) {
   const director = document.getElementById('adm_director').value.trim();
   const poster = document.getElementById('adm_poster').value.trim();
   const summary = document.getElementById('adm_summary').value.trim();
-  const playerName = (document.getElementById('adm_player_name')?.value || '').trim() || 'CinePlayer';
+  const playerName = (document.getElementById('adm_player_name')?.value || '').trim() || 'VidMoly';
   const embedCode = (document.getElementById('adm_embed')?.value || '').trim();
   const cleanRes = (quality || '1080p').replace(/\s*(Full\s*HD|FHD|HD|SD)/gi, '').trim() || '1080p';
 
@@ -1012,11 +1009,7 @@ function saveMovieFormSubmit(e) {
     }
   } else {
     const newId = Date.now();
-    const defaultSources = [
-      { name: "CinePlayer", res: "1080p", lang },
-      { name: "StreamVIP", res: "720p", lang },
-      { name: "FastCDN", res: "480p", lang }
-    ];
+    const defaultSources = [];
     if (embedCode) {
       defaultSources.unshift({ id: Date.now(), name: playerName, res: cleanRes, lang: 'all', embed: embedCode });
     }
@@ -1097,15 +1090,10 @@ function renderEmbedPlayerHtml(rawEmbed) {
 }
 
 function getMoviePlayers(movie, langFilter = null) {
-  const defaults = [
-    { id: 'def-1', name: 'CinePlayer', res: '1080p', lang: 'all', embed: '', isCustom: false },
-    { id: 'def-2', name: 'StreamVIP', res: '720p', lang: 'all', embed: '', isCustom: false },
-    { id: 'def-3', name: 'FastCDN', res: '480p', lang: 'all', embed: '', isCustom: false }
-  ];
   if (!movie || !Array.isArray(movie.sources) || movie.sources.length === 0) {
-    return defaults;
+    return [];
   }
-  const customEmbeds = movie.sources
+  return movie.sources
     .map((s, idx) => {
       if (!s || !s.embed) return null;
       return {
@@ -1119,8 +1107,6 @@ function getMoviePlayers(movie, langFilter = null) {
     })
     .filter(Boolean)
     .filter(s => !langFilter || s.lang === 'all' || s.lang === langFilter);
-
-  return customEmbeds.length ? [...customEmbeds, ...defaults] : defaults;
 }
 
 function addMoviePlayer(movieId, { name, res, lang, embed }) {
@@ -1203,8 +1189,14 @@ function openAddPlayerModal(movieId, defaultLang = 'altyazi', onSaved = null) {
             <input type="hidden" id="ply_movie_id">
             <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
               <div class="filter-group" style="margin-bottom:12px">
-                <label>Player Adı</label>
-                <input type="text" id="ply_name" class="form-input" required placeholder="Örn: VidMoly">
+                <label>Player</label>
+                <select id="ply_name" class="form-select" onchange="document.getElementById('ply_custom_name_wrap').style.display = this.value === '__custom__' ? 'block' : 'none'">
+                  <option value="VidMoly" selected>VidMoly</option>
+                  <option value="Ok.Ru">Ok.Ru</option>
+                  <option value="Pixel">Pixel</option>
+                  <option value="Filemoon">Filemoon</option>
+                  <option value="__custom__">Diğer (Özel)</option>
+                </select>
               </div>
               <div class="filter-group" style="margin-bottom:12px">
                 <label>Kalite</label>
@@ -1223,6 +1215,10 @@ function openAddPlayerModal(movieId, defaultLang = 'altyazi', onSaved = null) {
                   <option value="all">Tümü</option>
                 </select>
               </div>
+            </div>
+            <div class="filter-group" id="ply_custom_name_wrap" style="display:none;margin-bottom:12px">
+              <label>Özel Player Adı</label>
+              <input type="text" id="ply_custom_name" class="form-input" placeholder="Player adını yazın">
             </div>
 
             <div class="filter-group" style="margin-bottom:10px">
@@ -1249,6 +1245,8 @@ function openAddPlayerModal(movieId, defaultLang = 'altyazi', onSaved = null) {
   document.getElementById('addPlayerForm').reset();
   document.getElementById('ply_movie_id').value = movie.id;
   document.getElementById('ply_movie_title').textContent = `${movie.title} (${movie.year})`;
+  document.getElementById('ply_name').value = 'VidMoly';
+  document.getElementById('ply_custom_name_wrap').style.display = 'none';
   document.getElementById('ply_lang').value = defaultLang || 'altyazi';
   renderExistingPlayersInModal(movie);
   modal.style.display = 'flex';
@@ -1262,7 +1260,10 @@ function closeAddPlayerModal() {
 function saveAddPlayerSubmit(e) {
   e.preventDefault();
   const movieId = parseInt(document.getElementById('ply_movie_id').value, 10);
-  const name = document.getElementById('ply_name').value.trim();
+  const selectedName = document.getElementById('ply_name').value;
+  const name = selectedName === '__custom__'
+    ? (document.getElementById('ply_custom_name').value.trim() || 'Özel Player')
+    : selectedName;
   const res = document.getElementById('ply_res').value;
   const lang = document.getElementById('ply_lang').value;
   const embed = document.getElementById('ply_embed').value.trim();
