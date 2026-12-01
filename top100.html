@@ -74,6 +74,14 @@
       gap: 10px;
       flex: none;
     }
+    .top100-row-meta .badge {
+      min-width: 66px;
+      text-align: center;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+    }
     @media (max-width: 680px) {
       .top100-row-meta {
         flex-direction: column;
@@ -221,7 +229,7 @@
               </div>
               <div class="top100-row-meta">
                 <span class="badge" style="background:#222;color:#fff">${qualityLabel}</span>
-                <span class="badge gold">⭐ ${m.imdb}</span>
+                <span class="badge gold">⭐ ${Number(m.imdb).toFixed(1)}</span>
               </div>
             </a>
           `;
