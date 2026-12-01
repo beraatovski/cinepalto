@@ -215,7 +215,7 @@
 
         <div class="alt-dropdown-wrap" id="altDropdownWrap">
           <button type="button" id="altDropdownBtn" class="p-tab-btn">
-            ▶ <span id="altActiveLabel">Alternatifler (3)</span> ▾
+            ▶ <span id="altActiveLabel">Alternatifler (0)</span> ▾
           </button>
           <div class="alt-dropdown-menu" id="altDropdownMenu"></div>
         </div>
@@ -348,7 +348,12 @@
       let players = [];
 
       function applyPlayerSource(playerObj) {
-        if (!playerObj) return;
+        if (!playerObj) {
+          embedContainerEl.innerHTML = '';
+          embedContainerEl.style.display = 'none';
+          playerMockEl.style.display = 'flex';
+          return;
+        }
         document.getElementById('playerQualityBadge').textContent = playerObj.res || '1080p';
         document.getElementById('playerResBtn').textContent = `⚙ ${playerObj.res || '1080p'}`;
         if (playerObj.embed) {
@@ -368,10 +373,27 @@
       function renderAlternatives(selectedIdx = 0) {
         const latestMovie = MOVIES.find(m => m.id === movie.id) || movie;
         players = getMoviePlayers(latestMovie, dilParam);
+        if (!players.length) {
+          altLabel.textContent = 'Alternatifler (0)';
+          menuEl.innerHTML = `
+            <div style="padding:10px 14px;font-size:12px;color:var(--mut);border-bottom:1px solid var(--line)">Henüz alternatif eklenmemiş</div>
+            <button type="button" class="alt-item" id="altMenuAddBtn" style="color:var(--ac);font-weight:700">
+              <span>➕ Alternatif Ekle</span>
+            </button>
+          `;
+          const menuAddBtn = document.getElementById('altMenuAddBtn');
+          if (menuAddBtn) {
+            menuAddBtn.onclick = (e) => {
+              e.stopPropagation();
+              menuEl.classList.remove('open');
+              triggerAddPlayer();
+            };
+          }
+          applyPlayerSource(null);
+          return;
+        }
         const safeIdx = Math.min(Math.max(selectedIdx, 0), players.length - 1);
-        altLabel.textContent = players[safeIdx]?.isCustom
-          ? `${players[safeIdx].name} (${players[safeIdx].res})`
-          : `Alternatifler (${players.length})`;
+        altLabel.textContent = `${players[safeIdx].name} (${players[safeIdx].res})`;
 
         menuEl.innerHTML = players.map((p, i) => `
           <button type="button" class="alt-item ${i === safeIdx ? 'active' : ''}" onclick="selectAlternative(${i})">
