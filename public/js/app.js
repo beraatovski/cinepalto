@@ -317,6 +317,16 @@ function saveMovies(movies) {
 
 let MOVIES = getMovies();
 
+// --- SUPABASE ÜYELİK VERİTABANI YAPILANDIRMASI ---
+// Supabase projenizdeki Project URL ve Anon Public Key değerlerini buraya girin:
+const SUPABASE_URL = '';
+const SUPABASE_ANON_KEY = '';
+
+let sbClient = null;
+if (typeof window !== 'undefined' && window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY) {
+  sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+}
+
 // --- ÜYELİK SİSTEMİ ---
 const ADMIN_ACCOUNT = {
   name: "CinePalto Admin",
@@ -328,6 +338,7 @@ const ADMIN_ACCOUNT = {
 function getCurrentUser() {
   const u = localStorage.getItem('cine_user');
   if (!u) {
+    if (sbClient) return { name: "Misafir", email: "", role: "user", isLoggedIn: false };
     localStorage.setItem('cine_user', JSON.stringify(ADMIN_ACCOUNT));
     return ADMIN_ACCOUNT;
   }
@@ -343,7 +354,35 @@ function isAdmin() {
   return user && user.isLoggedIn && user.role === 'admin';
 }
 
-function logoutUser() {
+async function syncSupabaseSession() {
+  if (!sbClient) return;
+  try {
+    const { data: { session } } = await sbClient.auth.getSession();
+    if (session && session.user) {
+      const uid = session.user.id;
+      const { data: prof } = await sbClient.from('profiles').select('name, email, role').eq('id', uid).maybeSingle();
+      const userObj = {
+        id: uid,
+        name: (prof && prof.name) || session.user.user_metadata?.name || session.user.email.split('@')[0],
+        email: session.user.email,
+        role: (prof && prof.role) || (session.user.email === 'admin@cinepalto.com' ? 'admin' : 'user'),
+        isLoggedIn: true
+      };
+      localStorage.setItem('cine_user', JSON.stringify(userObj));
+      renderAuthHeader();
+    } else {
+      localStorage.setItem('cine_user', JSON.stringify({ name: "Misafir", email: "", role: "user", isLoggedIn: false }));
+      renderAuthHeader();
+    }
+  } catch (err) {
+    console.warn('Supabase oturum senkronizasyonu:', err);
+  }
+}
+
+async function logoutUser() {
+  if (sbClient) {
+    try { await sbClient.auth.signOut(); } catch (e) {}
+  }
   const u = getCurrentUser();
   u.isLoggedIn = false;
   localStorage.setItem('cine_user', JSON.stringify(u));
@@ -362,8 +401,21 @@ function saveRegisteredUsers(users) {
   localStorage.setItem('cine_users_db', JSON.stringify(users));
 }
 
-function loginUserAccount(email, password) {
+async function loginUserAccount(email, password) {
   const cleanEmail = (email || '').trim().toLowerCase();
+
+  if (sbClient) {
+    const { data, error } = await sbClient.auth.signInWithPassword({ email: cleanEmail, password });
+    if (error) {
+      alert("Giriş başarısız: " + error.message);
+      return;
+    }
+    await syncSupabaseSession();
+    alert("Başarıyla giriş yapıldı!");
+    location.reload();
+    return;
+  }
+
   const users = getRegisteredUsers();
   const existing = users.find(u => u.email.toLowerCase() === cleanEmail);
 
@@ -400,7 +452,7 @@ function loginUserAccount(email, password) {
   location.reload();
 }
 
-function registerUserAccount(name, email, password, passwordConfirm) {
+async function registerUserAccount(name, email, password, passwordConfirm) {
   const cleanName = (name || '').trim();
   const cleanEmail = (email || '').trim().toLowerCase();
 
@@ -414,6 +466,27 @@ function registerUserAccount(name, email, password, passwordConfirm) {
   }
   if (password !== passwordConfirm) {
     alert("Şifreler birbiriyle eşleşmiyor!");
+    return;
+  }
+
+  if (sbClient) {
+    const { data, error } = await sbClient.auth.signUp({
+      email: cleanEmail,
+      password,
+      options: { data: { name: cleanName } }
+    });
+    if (error) {
+      alert("Kayıt başarısız: " + error.message);
+      return;
+    }
+    if (data.session) {
+      await syncSupabaseSession();
+      alert(`Üyeliğiniz oluşturuldu! Hoş geldiniz, ${cleanName}!`);
+      location.reload();
+    } else {
+      alert("Kayıt başarılı! Lütfen e-posta adresinize gelen doğrulama bağlantısını onaylayın.");
+      switchAuthTab('login');
+    }
     return;
   }
 
@@ -912,6 +985,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initTheme();
   initLiveSearch();
   renderAuthHeader();
+  syncSupabaseSession();
   const randBtn = document.getElementById('nav_random');
   if (randBtn) randBtn.addEventListener('click', goToRandomMovie);
 });
