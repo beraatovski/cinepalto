@@ -324,12 +324,129 @@ function getMovies() {
   }
 }
 
-function saveMovies(movies) {
+function saveMovies(movies, skipRemoteSync = false) {
   localStorage.setItem('cine_db_version', DB_VERSION);
   localStorage.setItem('cine_movies_db', JSON.stringify(movies));
+  if (!skipRemoteSync) {
+    syncMoviesToSupabase(movies);
+  }
 }
 
 let MOVIES = getMovies();
+
+const SYNC_MOVIE_ID = -999001;
+
+function buildMovieSyncPayload(movies) {
+  const defMap = new Map(DEFAULT_MOVIES.map(m => [m.id, m]));
+  const presentIds = new Set(movies.map(m => m.id));
+  const deleted = DEFAULT_MOVIES.filter(d => !presentIds.has(d.id)).map(d => d.id);
+  const custom = movies.filter(m => m && m.id > 1000000);
+  const edits = {};
+
+  movies.forEach(m => {
+    const def = defMap.get(m.id);
+    if (!def) return;
+    const customSources = Array.isArray(m.sources) ? m.sources.filter(s => s && s.embed) : [];
+    const castChanged = JSON.stringify(m.cast || []) !== JSON.stringify(def.cast || []);
+    const metaChanged =
+      m.title !== def.title ||
+      m.originalTitle !== def.originalTitle ||
+      m.year !== def.year ||
+      m.duration !== def.duration ||
+      Number(m.imdb) !== Number(def.imdb) ||
+      m.quality !== def.quality ||
+      m.lang !== def.lang ||
+      m.director !== def.director ||
+      m.poster !== def.poster ||
+      m.summary !== def.summary ||
+      JSON.stringify(m.genres || []) !== JSON.stringify(def.genres || []);
+
+    if (customSources.length || castChanged || metaChanged) {
+      const entry = {};
+      if (customSources.length) entry.sources = customSources;
+      if (castChanged) entry.cast = m.cast || [];
+      if (metaChanged) {
+        entry.title = m.title;
+        entry.originalTitle = m.originalTitle;
+        entry.slug = m.slug;
+        entry.year = m.year;
+        entry.duration = m.duration;
+        entry.imdb = m.imdb;
+        entry.quality = m.quality;
+        entry.lang = m.lang;
+        entry.genres = m.genres;
+        entry.director = m.director;
+        entry.poster = m.poster;
+        entry.summary = m.summary;
+      }
+      edits[String(m.id)] = entry;
+    }
+  });
+
+  return { v: 1, deleted, custom, edits };
+}
+
+function applyMovieSyncPayload(payload) {
+  if (!payload || typeof payload !== 'object') return false;
+  const deletedSet = new Set(Array.isArray(payload.deleted) ? payload.deleted : []);
+  const edits = payload.edits || {};
+  const custom = Array.isArray(payload.custom) ? payload.custom : [];
+
+  const updatedDefaults = DEFAULT_MOVIES
+    .filter(d => !deletedSet.has(d.id))
+    .map(def => {
+      const ed = edits[String(def.id)];
+      return ed ? { ...def, ...ed } : def;
+    });
+
+  const merged = [...custom, ...updatedDefaults];
+  const prevStr = localStorage.getItem('cine_movies_db');
+  const nextStr = JSON.stringify(merged);
+  MOVIES = merged;
+  if (prevStr !== nextStr) {
+    saveMovies(merged, true);
+    if (typeof window.onMoviesSynced === 'function') window.onMoviesSynced(MOVIES);
+    return true;
+  }
+  return false;
+}
+
+async function syncMoviesToSupabase(movies) {
+  if (!sbClient || !isAdmin()) return;
+  try {
+    const { data: { session } } = await sbClient.auth.getSession();
+    if (!session || !session.user) return;
+    const payload = buildMovieSyncPayload(movies);
+    await sbClient.from('comments').insert([{
+      movie_id: SYNC_MOVIE_ID,
+      user_id: session.user.id,
+      author: '__CINE_SYNC__',
+      content: JSON.stringify(payload),
+      is_spoiler: false
+    }]);
+  } catch (err) {
+    console.warn('Supabase senkronizasyon hatası:', err);
+  }
+}
+
+async function syncMoviesFromSupabase() {
+  if (!sbClient) return;
+  try {
+    const { data, error } = await sbClient
+      .from('comments')
+      .select('content')
+      .eq('movie_id', SYNC_MOVIE_ID)
+      .order('id', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (!error && data && data.content) {
+      const parsed = JSON.parse(data.content);
+      applyMovieSyncPayload(parsed);
+    }
+  } catch (err) {
+    console.warn('Supabase veri çekme hatası:', err);
+  }
+}
 
 // --- SUPABASE ÜYELİK VERİTABANI YAPILANDIRMASI ---
 // Supabase projenizdeki Project URL ve Anon Public Key değerlerini buraya girin:
@@ -444,34 +561,75 @@ async function loginUserAccount(identifier, password) {
   }
 
   if (sbClient) {
-    let emailToLogin = cleanLower;
-    if (!cleanLower.includes('@')) {
-      if (cleanLower === 'admin') {
-        emailToLogin = 'admin@cinepalto.com';
-      } else {
-        const { data: prof, error: profErr } = await sbClient
-          .from('profiles')
-          .select('email')
-          .ilike('name', cleanId)
-          .limit(1)
-          .maybeSingle();
-        if (profErr || !prof || !prof.email) {
-          showToast("Bu kullanıcı adı (ID) ile kayıtlı üye bulunamadı!", "error");
-          return;
+    const loginBtn = document.querySelector('#authLoginForm button[type="submit"]');
+    const oldBtnText = loginBtn ? loginBtn.textContent : '';
+    if (loginBtn) {
+      loginBtn.disabled = true;
+      loginBtn.textContent = 'Giriş yapılıyor...';
+    }
+    try {
+      let emailToLogin = cleanLower;
+      if (!cleanLower.includes('@')) {
+        if (cleanLower === 'admin') {
+          emailToLogin = 'admin@cinepalto.com';
+        } else if (cleanLower === 'cinepalto') {
+          emailToLogin = 'beratakkurt346@gmail.com';
+        } else {
+          const { data: prof, error: profErr } = await sbClient
+            .from('profiles')
+            .select('email')
+            .ilike('name', cleanId)
+            .limit(1)
+            .maybeSingle();
+          if (profErr || !prof || !prof.email) {
+            showToast("Bu kullanıcı adı (ID) ile kayıtlı üye bulunamadı!", "error");
+            return;
+          }
+          emailToLogin = prof.email;
         }
-        emailToLogin = prof.email;
+      }
+
+      const { data, error } = await sbClient.auth.signInWithPassword({ email: emailToLogin, password });
+      if (error) {
+        showToast("Giriş başarısız: " + error.message, "error");
+        return;
+      }
+
+      const u = data.user;
+      const resolvedName = u.user_metadata?.name || (cleanLower === 'cinepalto' ? 'cinepalto' : u.email.split('@')[0]);
+      const userObj = {
+        id: u.id,
+        name: resolvedName,
+        email: u.email,
+        role: isOwnerAdminAccount(resolvedName, u.email) ? 'admin' : 'user',
+        isLoggedIn: true
+      };
+      localStorage.setItem('cine_user', JSON.stringify(userObj));
+      closeLoginModal();
+      renderAuthHeader();
+      if (typeof window.onAuthSynced === 'function') window.onAuthSynced(userObj);
+      showToast("Başarıyla giriş yapıldı!", "success");
+
+      // Profil rolünü arka planda sessizce doğrula
+      sbClient.from('profiles').select('name, role').eq('id', u.id).maybeSingle().then(({ data: prof }) => {
+        if (prof) {
+          const updated = {
+            ...userObj,
+            name: prof.name || userObj.name,
+            role: (prof.role === 'admin' || isOwnerAdminAccount(prof.name, u.email)) ? 'admin' : 'user'
+          };
+          localStorage.setItem('cine_user', JSON.stringify(updated));
+          renderAuthHeader();
+          if (typeof window.onAuthSynced === 'function') window.onAuthSynced(updated);
+        }
+      });
+      return;
+    } finally {
+      if (loginBtn) {
+        loginBtn.disabled = false;
+        loginBtn.textContent = oldBtnText || 'Giriş Yap';
       }
     }
-
-    const { data, error } = await sbClient.auth.signInWithPassword({ email: emailToLogin, password });
-    if (error) {
-      showToast("Giriş başarısız: " + error.message, "error");
-      return;
-    }
-    await syncSupabaseSession();
-    showToast("Başarıyla giriş yapıldı!", "success", true);
-    location.reload();
-    return;
   }
 
   const users = getRegisteredUsers();
@@ -854,13 +1012,14 @@ function closeLoginModal() {
 }
 
 // --- FİLM EKLEME / DÜZENLEME MODALI (Sadece Admin Yetkisiyle Açılır) ---
-function deleteMoviePrompt(id) {
+async function deleteMoviePrompt(id) {
   if (!requireAdmin()) return;
   const movie = MOVIES.find(m => m.id === id);
   if (!movie) return;
   if (confirm(`"${movie.title}" filmini siteden kalıcı olarak silmek istediğinize emin misiniz?`)) {
     MOVIES = MOVIES.filter(m => m.id !== id);
-    saveMovies(MOVIES);
+    saveMovies(MOVIES, true);
+    await syncMoviesToSupabase(MOVIES);
     showToast(`"${movie.title}" silindi.`, 'success', true);
     location.reload();
   }
@@ -1008,7 +1167,7 @@ function closeMovieFormModal() {
   if (modal) modal.style.display = 'none';
 }
 
-function saveMovieFormSubmit(e) {
+async function saveMovieFormSubmit(e) {
   e.preventDefault();
   if (!requireAdmin()) return;
   const idVal = document.getElementById('adm_movie_id').value;
@@ -1079,6 +1238,7 @@ function saveMovieFormSubmit(e) {
     showToast(`"${title}" filmi başarıyla eklendi!`, 'success', true);
   }
 
+  await syncMoviesToSupabase(MOVIES);
   closeMovieFormModal();
   location.reload();
 }
@@ -1544,6 +1704,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initLiveSearch();
   renderAuthHeader();
   syncSupabaseSession();
+  syncMoviesFromSupabase();
   try {
     const pendingToast = sessionStorage.getItem('cine_toast');
     if (pendingToast) {
