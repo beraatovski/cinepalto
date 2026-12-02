@@ -120,27 +120,36 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="public/js/app.js?v=18"></script>
+  <script src="public/js/app.js?v=19"></script>
   <script>
+    function applyProfileUserUI(user) {
+      if (user && user.isLoggedIn) {
+        document.getElementById('userProfileName').textContent = user.name;
+        document.getElementById('userProfileEmail').textContent = user.email;
+
+        if (user.role === 'admin' || isAdmin()) {
+          document.getElementById('userProfileBadge').textContent = 'SİTE YÖNETİCİSİ (ADMİN)';
+          document.getElementById('userProfileBadge').style.background = 'var(--ac)';
+          document.getElementById('btnProfileAddMovie').style.display = 'inline-flex';
+          document.getElementById('adminManagementSection').style.display = 'block';
+          renderAdminTable();
+        } else {
+          document.getElementById('userProfileBadge').textContent = 'STANDART ÜYE';
+          document.getElementById('userProfileBadge').style.background = '#2563eb';
+          document.getElementById('btnProfileAddMovie').style.display = 'none';
+          document.getElementById('adminManagementSection').style.display = 'none';
+        }
+      }
+    }
+
+    window.onAuthSynced = applyProfileUserUI;
+
     document.addEventListener('DOMContentLoaded', () => {
       const user = getCurrentUser();
 
       // Profil Bilgilerini Doldur
       if (user && user.isLoggedIn) {
-        document.getElementById('userProfileName').textContent = user.name;
-        document.getElementById('userProfileEmail').textContent = user.email;
-
-        if (user.role === 'admin') {
-          document.getElementById('userProfileBadge').textContent = 'SİTE YÖNETİCİSİ (ADMİN)';
-          document.getElementById('userProfileBadge').style.background = 'var(--ac)';
-          document.getElementById('btnProfileAddMovie').style.display = 'inline-flex';
-          document.getElementById('adminManagementSection').style.display = 'block';
-
-          renderAdminTable();
-        } else {
-          document.getElementById('userProfileBadge').textContent = 'STANDART ÜYE';
-          document.getElementById('userProfileBadge').style.background = '#2563eb';
-        }
+        applyProfileUserUI(user);
       } else {
         // Oturum açılmamışsa giriş modalı
         openLoginModal();
