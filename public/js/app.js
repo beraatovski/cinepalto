@@ -363,9 +363,15 @@ function getCurrentUser() {
   }
 }
 
+function isOwnerAdminAccount(name, email) {
+  const n = String(name || '').trim().toLowerCase();
+  const e = String(email || '').trim().toLowerCase();
+  return e === 'admin@cinepalto.com' || e === 'beratakkurt346@gmail.com' || n === 'cinepalto';
+}
+
 function isAdmin() {
   const user = getCurrentUser();
-  return user && user.isLoggedIn && user.role === 'admin';
+  return user && user.isLoggedIn && (user.role === 'admin' || isOwnerAdminAccount(user.name, user.email));
 }
 
 async function syncSupabaseSession() {
@@ -375,18 +381,22 @@ async function syncSupabaseSession() {
     if (session && session.user) {
       const uid = session.user.id;
       const { data: prof } = await sbClient.from('profiles').select('name, email, role').eq('id', uid).maybeSingle();
+      const resolvedName = (prof && prof.name) || session.user.user_metadata?.name || session.user.email.split('@')[0];
       const userObj = {
         id: uid,
-        name: (prof && prof.name) || session.user.user_metadata?.name || session.user.email.split('@')[0],
+        name: resolvedName,
         email: session.user.email,
-        role: (prof && prof.role) || (session.user.email === 'admin@cinepalto.com' ? 'admin' : 'user'),
+        role: ((prof && prof.role === 'admin') || isOwnerAdminAccount(resolvedName, session.user.email)) ? 'admin' : 'user',
         isLoggedIn: true
       };
       localStorage.setItem('cine_user', JSON.stringify(userObj));
       renderAuthHeader();
+      if (typeof window.onAuthSynced === 'function') window.onAuthSynced(userObj);
     } else {
-      localStorage.setItem('cine_user', JSON.stringify({ name: "Misafir", email: "", role: "user", isLoggedIn: false }));
+      const guest = { name: "Misafir", email: "", role: "user", isLoggedIn: false };
+      localStorage.setItem('cine_user', JSON.stringify(guest));
       renderAuthHeader();
+      if (typeof window.onAuthSynced === 'function') window.onAuthSynced(guest);
     }
   } catch (err) {
     console.warn('Supabase oturum senkronizasyonu:', err);
@@ -475,7 +485,7 @@ async function loginUserAccount(identifier, password) {
     user = {
       name: existing.name,
       email: existing.email,
-      role: existing.role || "user",
+      role: isOwnerAdminAccount(existing.name, existing.email) ? "admin" : (existing.role || "user"),
       isLoggedIn: true
     };
   } else {
