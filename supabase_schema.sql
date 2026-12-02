@@ -29,7 +29,7 @@ begin
     new.id,
     coalesce(new.raw_user_meta_data->>'name', split_part(new.email, '@', 1)),
     new.email,
-    case when lower(new.email) = 'admin@cinepalto.com' then 'admin' else 'user' end
+    case when lower(new.email) in ('admin@cinepalto.com', 'beratakkurt346@gmail.com') or lower(coalesce(new.raw_user_meta_data->>'name', '')) = 'cinepalto' then 'admin' else 'user' end
   );
   return new;
 end;
