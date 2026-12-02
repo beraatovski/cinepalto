@@ -120,7 +120,7 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="public/js/app.js?v=19"></script>
+  <script src="public/js/app.js?v=20"></script>
   <script>
     function applyProfileUserUI(user) {
       if (user && user.isLoggedIn) {
@@ -175,6 +175,7 @@
 
     // Admin Film Yönetim Tablosunu Listele
     function renderAdminTable() {
+      if (!isAdmin()) return;
       const tbody = document.getElementById('adminMovieTableBody');
       if (!tbody) return;
 
