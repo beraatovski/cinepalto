@@ -120,7 +120,7 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="public/js/app.js?v=20"></script>
+  <script src="public/js/app.js?v=21"></script>
   <script>
     function applyProfileUserUI(user) {
       if (user && user.isLoggedIn) {
@@ -143,6 +143,9 @@
     }
 
     window.onAuthSynced = applyProfileUserUI;
+    window.onMoviesSynced = () => {
+      if (isAdmin()) renderAdminTable();
+    };
 
     document.addEventListener('DOMContentLoaded', () => {
       const user = getCurrentUser();
