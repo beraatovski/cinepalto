@@ -532,11 +532,14 @@ async function logoutUser() {
   if (sbClient) {
     try { await sbClient.auth.signOut(); } catch (e) {}
   }
-  const u = getCurrentUser();
-  u.isLoggedIn = false;
-  localStorage.setItem('cine_user', JSON.stringify(u));
-  showToast("Başarıyla çıkış yapıldı.", "info", true);
-  window.location.href = (window.location.protocol === 'file:') ? 'index.html' : '/index.html';
+  const guest = { name: "Misafir", email: "", role: "user", isLoggedIn: false };
+  localStorage.setItem('cine_user', JSON.stringify(guest));
+  closeMovieFormModal();
+  closeAddPlayerModal();
+  closeAdminCastModal();
+  renderAuthHeader();
+  if (typeof window.onAuthSynced === 'function') window.onAuthSynced(guest);
+  showToast("Başarıyla çıkış yapıldı.", "info");
 }
 
 function getRegisteredUsers() {
