@@ -1680,17 +1680,44 @@ function saveAdminCastSubmit(e) {
   if (typeof _castModalOnUpdated === 'function') _castModalOnUpdated(MOVIES[movieIdx]);
 }
 
+function toggleAuthProfileMenu(e) {
+  if (e) e.stopPropagation();
+  const menu = document.getElementById('profileMenuDropdown');
+  if (menu) {
+    menu.style.display = (menu.style.display === 'block') ? 'none' : 'block';
+  }
+}
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#authProfileWrap')) {
+    const menu = document.getElementById('profileMenuDropdown');
+    if (menu) menu.style.display = 'none';
+  }
+});
+
 function renderAuthHeader() {
   const user = getCurrentUser();
   const area = document.getElementById('authArea');
   if (!area) return;
 
   if (user && user.isLoggedIn) {
+    const profileHref = (typeof window !== 'undefined' && window.location && window.location.protocol === 'file:')
+      ? 'profil.html'
+      : '/profil.html';
     area.innerHTML = `
-      <div style="position:relative;display:flex;align-items:center;gap:8px">
-        <a href="profil.html" class="btn" style="padding:7px 16px;border-radius:20px;font-size:13px;display:inline-flex;align-items:center;gap:6px">
-          <span>👤 ${user.name}</span>
-        </a>
+      <div id="authProfileWrap" style="position:relative;display:inline-flex;align-items:center">
+        <button type="button" onclick="toggleAuthProfileMenu(event)" class="btn" style="padding:7px 14px;border-radius:20px;font-size:13px;display:inline-flex;align-items:center;gap:6px">
+          <span>👤 ${escapeHtmlStr(user.name)}</span>
+          <span style="font-size:10px;opacity:0.85">▾</span>
+        </button>
+        <div id="profileMenuDropdown" style="display:none;position:absolute;top:calc(100% + 8px);right:0;min-width:175px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 14px 34px rgba(0,0,0,0.65);z-index:999">
+          <a href="${profileHref}" style="display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:8px;color:var(--tx);font-size:13px;font-weight:700;text-decoration:none;transition:background .15s" onmouseover="this.style.background='var(--hover-bg)'" onmouseout="this.style.background='transparent'">
+            <span>👤</span><span>Profile Git</span>
+          </a>
+          <button type="button" onclick="logoutUser()" style="width:100%;display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:8px;background:transparent;border:0;color:#ef4444;font-size:13px;font-weight:700;cursor:pointer;text-align:left;transition:background .15s" onmouseover="this.style.background='rgba(239,68,68,0.12)'" onmouseout="this.style.background='transparent'">
+            <span>🚪</span><span>Çıkış Yap</span>
+          </button>
+        </div>
       </div>
     `;
   } else {
