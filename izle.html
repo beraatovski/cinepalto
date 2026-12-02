@@ -219,7 +219,7 @@
           </button>
           <div class="alt-dropdown-menu" id="altDropdownMenu"></div>
         </div>
-        <button type="button" id="openAddPlayerBtn" class="p-tab-btn" title="Embed kodu ile player ekle">➕ Alternatif Ekle</button>
+        <button type="button" id="openAddPlayerBtn" class="p-tab-btn" style="display:none" title="Embed kodu ile player ekle">➕ Alternatif Ekle</button>
       </div>
 
       <!-- Video Oynatıcı -->
@@ -237,7 +237,7 @@
           </svg>
           <div style="font-size:20px;font-weight:800;margin-bottom:6px;letter-spacing:-0.2px">Bu film daha eklenmemiştir</div>
           <div style="font-size:13.5px;color:#a1a1aa;max-width:420px;line-height:1.5;margin-bottom:18px">Bu film için henüz video kaynağı veya player alternatifi yüklenmedi.</div>
-          <button type="button" id="emptyStateAddBtn" class="btn" style="padding:9px 18px;font-size:13px;border-radius:8px">➕ Alternatif / Embed Ekle</button>
+          <button type="button" id="emptyStateAddBtn" class="btn" style="display:none;padding:9px 18px;font-size:13px;border-radius:8px">➕ Alternatif / Embed Ekle</button>
         </div>
       </div>
 
@@ -275,7 +275,7 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="public/js/app.js?v=19"></script>
+  <script src="public/js/app.js?v=20"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(window.location.search);
@@ -361,11 +361,12 @@
         if (!players.length) {
           altLabel.textContent = 'Alternatifler (0)';
           menuEl.innerHTML = `
-            <div style="padding:10px 14px;font-size:12px;color:var(--mut);border-bottom:1px solid var(--line)">Henüz alternatif eklenmemiş</div>
+            <div style="padding:10px 14px;font-size:12px;color:var(--mut);${isAdmin() ? 'border-bottom:1px solid var(--line)' : ''}">Henüz alternatif eklenmemiş</div>
+          ` + (isAdmin() ? `
             <button type="button" class="alt-item" id="altMenuAddBtn" style="color:var(--ac);font-weight:700">
               <span>➕ Alternatif Ekle</span>
             </button>
-          `;
+          ` : '');
           const menuAddBtn = document.getElementById('altMenuAddBtn');
           if (menuAddBtn) {
             menuAddBtn.onclick = (e) => {
@@ -385,11 +386,11 @@
             <span>${escapeHtmlStr(p.name)}</span>
             <span class="alt-item-res">${escapeHtmlStr(p.res)}</span>
           </button>
-        `).join('') + `
+        `).join('') + (isAdmin() ? `
           <button type="button" class="alt-item" id="altMenuAddBtn" style="color:var(--ac);font-weight:700">
             <span>➕ Alternatif Ekle</span>
           </button>
-        `;
+        ` : '');
 
         const menuAddBtn = document.getElementById('altMenuAddBtn');
         if (menuAddBtn) {
@@ -405,7 +406,20 @@
 
       function triggerAddPlayer() {
         openAddPlayerModal(movie.id, dilParam, (created) => {
-          renderAlternatives(0);
+          function updateWatchAdminControls() {
+        const adm = isAdmin();
+        const tabAdd = document.getElementById('openAddPlayerBtn');
+        const emptyAdd = document.getElementById('emptyStateAddBtn');
+        if (tabAdd) tabAdd.style.display = adm ? 'inline-flex' : 'none';
+        if (emptyAdd) emptyAdd.style.display = adm ? 'inline-flex' : 'none';
+      }
+
+      updateWatchAdminControls();
+      renderAlternatives(0);
+      window.onAuthSynced = () => {
+        updateWatchAdminControls();
+        renderAlternatives(0);
+      };
           if (created) {
             altLabel.textContent = `${created.name} (${created.res})`;
           }
@@ -437,7 +451,20 @@
         showToast(`${p.name} (${p.res}) kaynağına geçildi.`, 'info');
       };
 
+      function updateWatchAdminControls() {
+        const adm = isAdmin();
+        const tabAdd = document.getElementById('openAddPlayerBtn');
+        const emptyAdd = document.getElementById('emptyStateAddBtn');
+        if (tabAdd) tabAdd.style.display = adm ? 'inline-flex' : 'none';
+        if (emptyAdd) emptyAdd.style.display = adm ? 'inline-flex' : 'none';
+      }
+
+      updateWatchAdminControls();
       renderAlternatives(0);
+      window.onAuthSynced = () => {
+        updateWatchAdminControls();
+        renderAlternatives(0);
+      };
 
       // Listem Butonu
       const watchBtn = document.getElementById('toggleWatchlistBtn');
