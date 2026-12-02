@@ -275,7 +275,7 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="public/js/app.js?v=20"></script>
+  <script src="public/js/app.js?v=21"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(window.location.search);
@@ -420,6 +420,9 @@
         updateWatchAdminControls();
         renderAlternatives(0);
       };
+      window.onMoviesSynced = () => {
+        renderAlternatives(0);
+      };
           if (created) {
             altLabel.textContent = `${created.name} (${created.res})`;
           }
@@ -463,6 +466,9 @@
       renderAlternatives(0);
       window.onAuthSynced = () => {
         updateWatchAdminControls();
+        renderAlternatives(0);
+      };
+      window.onMoviesSynced = () => {
         renderAlternatives(0);
       };
 
