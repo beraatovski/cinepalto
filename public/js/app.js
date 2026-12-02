@@ -374,6 +374,14 @@ function isAdmin() {
   return user && user.isLoggedIn && (user.role === 'admin' || isOwnerAdminAccount(user.name, user.email));
 }
 
+function requireAdmin() {
+  if (!isAdmin()) {
+    showToast('Bu işlem sadece admin üyeliği ile yapılabilir.', 'error');
+    return false;
+  }
+  return true;
+}
+
 async function syncSupabaseSession() {
   if (!sbClient) return;
   try {
@@ -845,8 +853,9 @@ function closeLoginModal() {
   if (modal) modal.style.display = 'none';
 }
 
-// --- FİLM EKLEME / DÜZENLEME MODALI (Sadece Üyelik Profilinden Açılır) ---
+// --- FİLM EKLEME / DÜZENLEME MODALI (Sadece Admin Yetkisiyle Açılır) ---
 function deleteMoviePrompt(id) {
+  if (!requireAdmin()) return;
   const movie = MOVIES.find(m => m.id === id);
   if (!movie) return;
   if (confirm(`"${movie.title}" filmini siteden kalıcı olarak silmek istediğinize emin misiniz?`)) {
@@ -858,16 +867,19 @@ function deleteMoviePrompt(id) {
 }
 
 function openAddMovieModal() {
+  if (!requireAdmin()) return;
   openMovieFormModal();
 }
 
 function openEditMovieModal(id) {
+  if (!requireAdmin()) return;
   const movie = MOVIES.find(m => m.id === id);
   if (!movie) return;
   openMovieFormModal(movie);
 }
 
 function openMovieFormModal(movie = null) {
+  if (!requireAdmin()) return;
   let modal = document.getElementById('adminMovieModal');
   if (!modal) {
     const html = `
@@ -998,6 +1010,7 @@ function closeMovieFormModal() {
 
 function saveMovieFormSubmit(e) {
   e.preventDefault();
+  if (!requireAdmin()) return;
   const idVal = document.getElementById('adm_movie_id').value;
   const title = document.getElementById('adm_title').value.trim();
   const origTitle = document.getElementById('adm_orig_title').value.trim() || title;
@@ -1137,6 +1150,7 @@ function getMoviePlayers(movie, langFilter = null) {
 }
 
 function addMoviePlayer(movieId, { name, res, lang, embed }) {
+  if (!requireAdmin()) return null;
   const idx = MOVIES.findIndex(m => m.id === movieId);
   if (idx === -1) return null;
   if (!Array.isArray(MOVIES[idx].sources)) MOVIES[idx].sources = [];
@@ -1153,6 +1167,7 @@ function addMoviePlayer(movieId, { name, res, lang, embed }) {
 }
 
 function deleteMoviePlayer(movieId, playerId) {
+  if (!requireAdmin()) return;
   const idx = MOVIES.findIndex(m => m.id === movieId);
   if (idx === -1 || !Array.isArray(MOVIES[idx].sources)) return;
   MOVIES[idx].sources = MOVIES[idx].sources.filter(s => String(s.id) !== String(playerId));
@@ -1182,6 +1197,7 @@ function renderExistingPlayersInModal(movie) {
 }
 
 function handleDeletePlayerInModal(movieId, playerId) {
+  if (!requireAdmin()) return;
   deleteMoviePlayer(movieId, playerId);
   const movie = MOVIES.find(m => m.id === movieId);
   if (movie) renderExistingPlayersInModal(movie);
@@ -1190,6 +1206,7 @@ function handleDeletePlayerInModal(movieId, playerId) {
 }
 
 function openAddPlayerModal(movieId, defaultLang = 'altyazi', onSaved = null) {
+  if (!requireAdmin()) return;
   const movie = MOVIES.find(m => m.id === movieId);
   if (!movie) return;
   _playerModalOnSaved = onSaved;
@@ -1286,6 +1303,7 @@ function closeAddPlayerModal() {
 
 function saveAddPlayerSubmit(e) {
   e.preventDefault();
+  if (!requireAdmin()) return;
   const movieId = parseInt(document.getElementById('ply_movie_id').value, 10);
   const selectedName = document.getElementById('ply_name').value;
   const name = selectedName === '__custom__'
