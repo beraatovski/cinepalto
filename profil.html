@@ -120,7 +120,7 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="public/js/app.js?v=21"></script>
+  <script src="public/js/app.js?v=22"></script>
   <script>
     function applyProfileUserUI(user) {
       if (user && user.isLoggedIn) {
@@ -139,6 +139,13 @@
           document.getElementById('btnProfileAddMovie').style.display = 'none';
           document.getElementById('adminManagementSection').style.display = 'none';
         }
+      } else {
+        document.getElementById('userProfileName').textContent = 'Misafir';
+        document.getElementById('userProfileEmail').textContent = 'Oturum kapalı';
+        document.getElementById('userProfileBadge').textContent = 'MİSAFİR';
+        document.getElementById('userProfileBadge').style.background = '#555';
+        document.getElementById('btnProfileAddMovie').style.display = 'none';
+        document.getElementById('adminManagementSection').style.display = 'none';
       }
     }
 
