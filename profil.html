@@ -83,14 +83,17 @@
 
     <!-- Admin Film Yönetim Tablosu / Paneli (Sadece Admin Girişinde Görünür) -->
     <div id="adminManagementSection" style="display:none;background:var(--card);border:1px solid var(--line);border-radius:var(--radius-md);padding:22px;margin-bottom:36px">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;border-bottom:1px solid var(--line);padding-bottom:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;border-bottom:1px solid var(--line);padding-bottom:12px">
         <div>
-          <h2 style="font-size:18px;font-weight:800;color:var(--tx)">⚙️ Film İçerik Yönetim Paneli</h2>
-          <span style="font-size:12.5px;color:var(--mut)">Sitedeki filmleri ekleyebilir, bilgilerini düzenleyebilir veya kaldırabilirsiniz.</span>
+          <h2 style="font-size:18px;font-weight:800;color:var(--tx)">⚙️ Film & Embed Yönetim Paneli</h2>
+          <span style="font-size:12.5px;color:var(--mut)">Sitedeki filmlerin bilgilerini, oyuncularını ve embed linklerini buradan düzenleyebilirsiniz.</span>
         </div>
-        <button onclick="openAddMovieModal()" class="btn" style="background:#16a34a;font-size:13px">
-          ➕ Yeni Film Ekle
-        </button>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <input type="search" id="adminMovieSearch" oninput="renderAdminTable()" class="form-input" placeholder="Film ara (ad, yıl)..." style="width:220px;padding:7px 12px;font-size:13px">
+          <button onclick="openAddMovieModal()" class="btn" style="background:#16a34a;font-size:13px">
+            ➕ Yeni Film Ekle
+          </button>
+        </div>
       </div>
 
       <div style="overflow-x:auto">
@@ -120,7 +123,7 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="public/js/app.js?v=23"></script>
+  <script src="public/js/app.js?v=24"></script>
   <script>
     function applyProfileUserUI(user) {
       if (user && user.isLoggedIn) {
@@ -188,8 +191,16 @@
       if (!isAdmin()) return;
       const tbody = document.getElementById('adminMovieTableBody');
       if (!tbody) return;
+      const q = (document.getElementById('adminMovieSearch')?.value || '').trim().toLowerCase();
+      const list = q
+        ? MOVIES.filter(m =>
+            (m.title || '').toLowerCase().includes(q) ||
+            (m.originalTitle || '').toLowerCase().includes(q) ||
+            String(m.year || '').includes(q)
+          )
+        : MOVIES;
 
-      tbody.innerHTML = MOVIES.map(movie => {
+      tbody.innerHTML = list.map(movie => {
         const customCount = (movie.sources || []).filter(s => s && s.embed).length;
         return `
         <tr style="border-bottom:1px solid var(--line)">
@@ -205,7 +216,7 @@
           <td style="padding:10px">⭐ ${Number(movie.imdb).toFixed(1)}</td>
           <td style="padding:10px;font-size:12px;color:var(--mut)">${movie.lang}</td>
           <td style="padding:10px;text-align:right;white-space:nowrap">
-            <button onclick="openAddPlayerModal(${movie.id}, 'altyazi', renderAdminTable)" class="btn" style="background:#2563eb;padding:5px 10px;font-size:12px;margin-right:6px">🎬 Player${customCount ? ` (${customCount})` : ' Ekle'}</button>
+            <button onclick="openAddPlayerModal(${movie.id}, 'altyazi', renderAdminTable)" class="btn" style="background:#2563eb;padding:5px 10px;font-size:12px;margin-right:6px">🎬 Embedler${customCount ? ` (${customCount})` : ''}</button>
             <button onclick="openAdminCastModal(${movie.id}, renderAdminTable)" class="btn g" style="padding:5px 10px;font-size:12px;margin-right:6px">🎭 Oyuncular</button>
             <button onclick="openEditMovieModal(${movie.id})" class="btn g" style="padding:5px 10px;font-size:12px;margin-right:6px">✏️ Düzenle</button>
             <button onclick="deleteMoviePrompt(${movie.id})" class="btn" style="background:#dc2626;padding:5px 10px;font-size:12px">🗑️ Sil</button>
