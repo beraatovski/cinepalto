@@ -220,6 +220,7 @@
           <div class="alt-dropdown-menu" id="altDropdownMenu"></div>
         </div>
         <button type="button" id="openAddPlayerBtn" class="p-tab-btn" style="display:none" title="Embed kodu ile player ekle">➕ Alternatif Ekle</button>
+        <button type="button" id="openEditMovieWatchBtn" class="p-tab-btn" style="display:none" title="Film bilgilerini ve embedleri düzenle">✏️ Filmi Düzenle</button>
       </div>
 
       <!-- Video Oynatıcı -->
@@ -275,7 +276,7 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="public/js/app.js?v=23"></script>
+  <script src="public/js/app.js?v=24"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(window.location.search);
@@ -409,8 +410,10 @@
           function updateWatchAdminControls() {
         const adm = isAdmin();
         const tabAdd = document.getElementById('openAddPlayerBtn');
+        const tabEdit = document.getElementById('openEditMovieWatchBtn');
         const emptyAdd = document.getElementById('emptyStateAddBtn');
         if (tabAdd) tabAdd.style.display = adm ? 'inline-flex' : 'none';
+        if (tabEdit) tabEdit.style.display = adm ? 'inline-flex' : 'none';
         if (emptyAdd) emptyAdd.style.display = adm ? 'inline-flex' : 'none';
       }
 
@@ -430,6 +433,7 @@
       }
 
       document.getElementById('openAddPlayerBtn').addEventListener('click', triggerAddPlayer);
+      document.getElementById('openEditMovieWatchBtn').addEventListener('click', () => openEditMovieModal(movie.id));
       document.getElementById('emptyStateAddBtn').addEventListener('click', triggerAddPlayer);
 
       altBtn.addEventListener('click', (e) => {
@@ -457,8 +461,10 @@
       function updateWatchAdminControls() {
         const adm = isAdmin();
         const tabAdd = document.getElementById('openAddPlayerBtn');
+        const tabEdit = document.getElementById('openEditMovieWatchBtn');
         const emptyAdd = document.getElementById('emptyStateAddBtn');
         if (tabAdd) tabAdd.style.display = adm ? 'inline-flex' : 'none';
+        if (tabEdit) tabEdit.style.display = adm ? 'inline-flex' : 'none';
         if (emptyAdd) emptyAdd.style.display = adm ? 'inline-flex' : 'none';
       }
 
