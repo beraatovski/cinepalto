@@ -1111,19 +1111,46 @@ function openMovieFormModal(movie = null) {
               <textarea id="adm_summary" class="form-input" style="min-height:80px" placeholder="Film konusu..."></textarea>
             </div>
             <div style="border-top:1px solid var(--line);padding-top:14px;margin-top:8px">
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-                <div class="filter-group" style="margin-bottom:10px">
-                  <label>Varsayılan Player Adı (Opsiyonel)</label>
-                  <input type="text" id="adm_player_name" class="form-input" placeholder="Örn: VidMoly">
+              <div style="background:var(--input-bg);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px">
+                <div style="font-size:12.5px;font-weight:800;color:var(--tx);margin-bottom:8px">💬 Türkçe Altyazı Embed</div>
+                <div style="display:grid;grid-template-columns:1fr 100px auto;gap:8px;align-items:end;margin-bottom:8px">
+                  <div class="filter-group" style="margin-bottom:0">
+                    <label>Player</label>
+                    <input type="text" id="adm_sub_player" class="form-input" value="VidMoly" placeholder="VidMoly">
+                  </div>
+                  <div class="filter-group" style="margin-bottom:0">
+                    <label>Kalite</label>
+                    <select id="adm_sub_res" class="form-select">
+                      <option value="1080p">1080p</option>
+                      <option value="720p">720p</option>
+                      <option value="480p">480p</option>
+                    </select>
+                  </div>
+                  <label for="adm_sub_file" class="btn g" style="padding:8px 10px;font-size:11.5px;cursor:pointer;margin:0">📁 Dosya</label>
+                  <input type="file" id="adm_sub_file" accept=".txt,.html,.htm" style="display:none" onchange="readEmbedFileInto(this, 'adm_sub_embed')">
                 </div>
-                <div class="filter-group" style="margin-bottom:10px">
-                  <label>Embed Dosyası Yükle</label>
-                  <input type="file" id="adm_embed_file" accept=".txt,.html,.htm" class="form-input" style="padding:6px 10px;font-size:12px" onchange="readEmbedFileInto(this, 'adm_embed')">
-                </div>
+                <textarea id="adm_sub_embed" class="form-input" style="min-height:60px;font-family:monospace;font-size:12px" placeholder='<iframe src="https://..."></iframe> veya https://... (Altyazı)'></textarea>
               </div>
-              <div class="filter-group">
-                <label>Embed Kodu veya Video URL (Opsiyonel)</label>
-                <textarea id="adm_embed" class="form-input" style="min-height:68px;font-family:monospace;font-size:12px" placeholder='<iframe src="https://..."></iframe> veya https://...'></textarea>
+
+              <div style="background:var(--input-bg);border:1px solid var(--line);border-radius:10px;padding:12px">
+                <div style="font-size:12.5px;font-weight:800;color:var(--tx);margin-bottom:8px">🎙️ Türkçe Dublaj Embed</div>
+                <div style="display:grid;grid-template-columns:1fr 100px auto;gap:8px;align-items:end;margin-bottom:8px">
+                  <div class="filter-group" style="margin-bottom:0">
+                    <label>Player</label>
+                    <input type="text" id="adm_dub_player" class="form-input" value="VidMoly" placeholder="VidMoly">
+                  </div>
+                  <div class="filter-group" style="margin-bottom:0">
+                    <label>Kalite</label>
+                    <select id="adm_dub_res" class="form-select">
+                      <option value="1080p">1080p</option>
+                      <option value="720p">720p</option>
+                      <option value="480p">480p</option>
+                    </select>
+                  </div>
+                  <label for="adm_dub_file" class="btn g" style="padding:8px 10px;font-size:11.5px;cursor:pointer;margin:0">📁 Dosya</label>
+                  <input type="file" id="adm_dub_file" accept=".txt,.html,.htm" style="display:none" onchange="readEmbedFileInto(this, 'adm_dub_embed')">
+                </div>
+                <textarea id="adm_dub_embed" class="form-input" style="min-height:60px;font-family:monospace;font-size:12px" placeholder='<iframe src="https://..."></iframe> veya https://... (Dublaj)'></textarea>
               </div>
             </div>
             <div style="display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap">
@@ -1153,9 +1180,15 @@ function openMovieFormModal(movie = null) {
     document.getElementById('adm_director').value = movie.director || '';
     document.getElementById('adm_poster').value = movie.poster;
     document.getElementById('adm_summary').value = movie.summary;
-    const firstEmbed = (movie.sources || []).find(s => s && s.embed);
-    document.getElementById('adm_player_name').value = firstEmbed ? firstEmbed.name : '';
-    document.getElementById('adm_embed').value = firstEmbed ? firstEmbed.embed : '';
+    const allEmbeds = (movie.sources || []).filter(s => s && s.embed);
+    const subEmbed = allEmbeds.find(s => s.lang === 'altyazi') || allEmbeds.find(s => s.lang === 'all' || !s.lang);
+    const dubEmbed = allEmbeds.find(s => s.lang === 'dublaj');
+    document.getElementById('adm_sub_player').value = subEmbed ? (subEmbed.name || 'VidMoly') : 'VidMoly';
+    document.getElementById('adm_sub_res').value = subEmbed ? (subEmbed.res || '1080p') : '1080p';
+    document.getElementById('adm_sub_embed').value = subEmbed ? subEmbed.embed : '';
+    document.getElementById('adm_dub_player').value = dubEmbed ? (dubEmbed.name || 'VidMoly') : 'VidMoly';
+    document.getElementById('adm_dub_res').value = dubEmbed ? (dubEmbed.res || '1080p') : '1080p';
+    document.getElementById('adm_dub_embed').value = dubEmbed ? dubEmbed.embed : '';
     const embBtn = document.getElementById('adm_manage_embeds_btn');
     if (embBtn) {
       embBtn.style.display = 'inline-flex';
@@ -1168,6 +1201,8 @@ function openMovieFormModal(movie = null) {
     document.getElementById('admModalTitle').textContent = "⚡ Yeni Film Ekle";
     document.getElementById('admMovieForm').reset();
     document.getElementById('adm_movie_id').value = '';
+    document.getElementById('adm_sub_player').value = 'VidMoly';
+    document.getElementById('adm_dub_player').value = 'VidMoly';
     document.getElementById('adm_poster').value = "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?auto=format&fit=crop&w=600&q=80";
     const embBtn = document.getElementById('adm_manage_embeds_btn');
     if (embBtn) embBtn.style.display = 'none';
@@ -1196,21 +1231,33 @@ async function saveMovieFormSubmit(e) {
   const director = document.getElementById('adm_director').value.trim();
   const poster = document.getElementById('adm_poster').value.trim();
   const summary = document.getElementById('adm_summary').value.trim();
-  const playerName = (document.getElementById('adm_player_name')?.value || '').trim() || 'VidMoly';
-  const embedCode = (document.getElementById('adm_embed')?.value || '').trim();
-  const cleanRes = (quality || '1080p').replace(/\s*(Full\s*HD|FHD|HD|SD)/gi, '').trim() || '1080p';
+  const subName = (document.getElementById('adm_sub_player')?.value || '').trim() || 'VidMoly';
+  const subRes = document.getElementById('adm_sub_res')?.value || '1080p';
+  const subEmbed = (document.getElementById('adm_sub_embed')?.value || '').trim();
+  const dubName = (document.getElementById('adm_dub_player')?.value || '').trim() || 'VidMoly';
+  const dubRes = document.getElementById('adm_dub_res')?.value || '1080p';
+  const dubEmbed = (document.getElementById('adm_dub_embed')?.value || '').trim();
+
+  function applyLangEmbed(sourcesList, langKey, name, res, embed) {
+    const arr = Array.isArray(sourcesList) ? [...sourcesList] : [];
+    const matchIdx = arr.findIndex(s => s && s.embed && (s.lang === langKey || (langKey === 'altyazi' && (s.lang === 'all' || !s.lang))));
+    if (embed) {
+      const entry = { id: matchIdx !== -1 ? (arr[matchIdx].id || Date.now()) : Date.now() + (langKey === 'dublaj' ? 1 : 0), name, res, lang: langKey, embed };
+      if (matchIdx !== -1) arr[matchIdx] = entry;
+      else arr.unshift(entry);
+    } else if (matchIdx !== -1 && arr[matchIdx].lang === langKey) {
+      arr.splice(matchIdx, 1);
+    }
+    return arr;
+  }
 
   if (idVal) {
     const id = parseInt(idVal);
     const idx = MOVIES.findIndex(m => m.id === id);
     if (idx !== -1) {
-      const existingSources = Array.isArray(MOVIES[idx].sources) ? [...MOVIES[idx].sources] : [];
-      if (embedCode) {
-        const embedIdx = existingSources.findIndex(s => s && s.embed);
-        const newSource = { id: Date.now(), name: playerName, res: cleanRes, lang: 'all', embed: embedCode };
-        if (embedIdx !== -1) existingSources[embedIdx] = { ...existingSources[embedIdx], ...newSource };
-        else existingSources.unshift(newSource);
-      }
+      let existingSources = Array.isArray(MOVIES[idx].sources) ? [...MOVIES[idx].sources] : [];
+      existingSources = applyLangEmbed(existingSources, 'altyazi', subName, subRes, subEmbed);
+      existingSources = applyLangEmbed(existingSources, 'dublaj', dubName, dubRes, dubEmbed);
       MOVIES[idx] = {
         ...MOVIES[idx],
         slug: slugify(origTitle || title),
@@ -1222,10 +1269,9 @@ async function saveMovieFormSubmit(e) {
     }
   } else {
     const newId = Date.now();
-    const defaultSources = [];
-    if (embedCode) {
-      defaultSources.unshift({ id: Date.now(), name: playerName, res: cleanRes, lang: 'all', embed: embedCode });
-    }
+    let defaultSources = [];
+    defaultSources = applyLangEmbed(defaultSources, 'altyazi', subName, subRes, subEmbed);
+    defaultSources = applyLangEmbed(defaultSources, 'dublaj', dubName, dubRes, dubEmbed);
     const newMovie = {
       id: newId,
       slug: slugify(origTitle || title),
