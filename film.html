@@ -375,7 +375,7 @@
 
         <div class="about-hero-info">
           <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
-            <span class="badge gold" id="detailImdb">⭐ 8.6</span>
+            <span class="badge gold" id="detailImdb"><span style="color:#111">★</span> 8.6</span>
             <span class="badge red" id="detailQuality">1080p</span>
             <span id="detailGenreBadges"></span>
           </div>
@@ -404,7 +404,7 @@
       <div style="flex:1;min-width:220px">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
           <b style="font-size:14.5px;color:var(--tx)">Üye Puanlaması</b>
-          <span id="avgRatingBadge" class="badge gold" style="font-size:11.5px">⭐ Ortalama: Henüz oy yok</span>
+          <span id="avgRatingBadge" class="badge gold" style="font-size:11.5px"><span style="color:#111">★</span> Ortalama: Henüz oy yok</span>
         </div>
         <div id="userRateStatus" style="font-size:12.5px;color:var(--mut)">Yükleniyor...</div>
       </div>
@@ -470,7 +470,7 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="public/js/app.js?v=30"></script>
+  <script src="public/js/app.js?v=31"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(window.location.search);
@@ -506,7 +506,7 @@
       document.getElementById('detailDuration').textContent = formatDuration(movie.duration);
       document.getElementById('detailCountry').textContent = movie.country;
       document.getElementById('detailLang').textContent = movie.lang;
-      document.getElementById('detailImdb').textContent = `⭐ ${Number(movie.imdb).toFixed(1)}`;
+      document.getElementById('detailImdb').innerHTML = `<span style="color:#111">★</span> ${Number(movie.imdb).toFixed(1)}`;
       document.getElementById('detailQuality').textContent = cleanQuality;
       document.getElementById('detailSummary').textContent = movie.summary;
 
@@ -594,9 +594,9 @@
 
         if (allRatings.length > 0) {
           const avg = (allRatings.reduce((a, b) => a + b, 0) / allRatings.length).toFixed(1);
-          avgBadge.textContent = `⭐ Ortalama: ${avg} / 10 (${allRatings.length} oy)`;
+          avgBadge.innerHTML = `<span style="color:#111">★</span> Ortalama: ${avg} / 10 (${allRatings.length} oy)`;
         } else {
-          avgBadge.textContent = '⭐ Ortalama: Henüz oy yok';
+          avgBadge.innerHTML = '<span style="color:#111">★</span> Ortalama: Henüz oy yok';
         }
 
         if (!isLogged) {
