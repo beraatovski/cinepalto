@@ -1824,22 +1824,41 @@ document.addEventListener('click', (e) => {
   }
 });
 
+function getAdminBadgeHtml(compact = false) {
+  return `<span style="display:inline-flex;align-items:center;gap:3px;background:#f5c518;color:#000;font-size:${compact ? '10px' : '11px'};font-weight:900;padding:2px 7px;border-radius:999px;letter-spacing:0.3px;margin-left:6px;vertical-align:middle">🛡️ ADMİN</span>`;
+}
+
+function isAdminAuthorName(name, role) {
+  if (role === 'admin') return true;
+  const n = String(name || '').trim().toLowerCase();
+  return n === 'cinepalto' || n === 'cinepalto admin' || n === 'admin';
+}
+
 function renderAuthHeader() {
   const user = getCurrentUser();
   const area = document.getElementById('authArea');
   if (!area) return;
 
   if (user && user.isLoggedIn) {
+    const adm = isAdmin();
     const profileHref = (typeof window !== 'undefined' && window.location && window.location.protocol === 'file:')
       ? 'profil.html'
       : '/profil.html';
+    const adminPill = adm
+      ? `<span style="background:#f5c518;color:#000;font-size:10px;font-weight:900;padding:2px 6px;border-radius:999px;letter-spacing:0.3px">ADMİN</span>`
+      : '';
+    const adminMenuHeader = adm
+      ? `<div style="padding:6px 12px 8px;margin-bottom:4px;border-bottom:1px solid var(--line);font-size:11px;font-weight:800;color:#f5c518">🛡️ Admin Yetkili Hesap</div>`
+      : '';
     area.innerHTML = `
       <div id="authProfileWrap" style="position:relative;display:inline-flex;align-items:center">
         <button type="button" onclick="toggleAuthProfileMenu(event)" class="btn" style="padding:7px 14px;border-radius:20px;font-size:13px;display:inline-flex;align-items:center;gap:6px">
-          <span>👤 ${escapeHtmlStr(user.name)}</span>
+          <span>${adm ? '🛡️' : '👤'} ${escapeHtmlStr(user.name)}</span>
+          ${adminPill}
           <span style="font-size:10px;opacity:0.85">▾</span>
         </button>
-        <div id="profileMenuDropdown" style="display:none;position:absolute;top:calc(100% + 8px);right:0;min-width:175px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 14px 34px rgba(0,0,0,0.65);z-index:999">
+        <div id="profileMenuDropdown" style="display:none;position:absolute;top:calc(100% + 8px);right:0;min-width:185px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 14px 34px rgba(0,0,0,0.65);z-index:999">
+          ${adminMenuHeader}
           <a href="${profileHref}" style="display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:8px;color:var(--tx);font-size:13px;font-weight:700;text-decoration:none;transition:background .15s" onmouseover="this.style.background='var(--hover-bg)'" onmouseout="this.style.background='transparent'">
             <span>👤</span><span>Profile Git</span>
           </a>
