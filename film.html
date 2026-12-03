@@ -470,7 +470,7 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="public/js/app.js?v=25"></script>
+  <script src="public/js/app.js?v=26"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(window.location.search);
@@ -773,6 +773,8 @@
         listEl.innerHTML = comments.map((c, idx) => {
           const safeText = escapeCommentHtml(c.text);
           const safeAuthor = escapeCommentHtml(c.author);
+          const isAdmComment = c.isAdmin || (typeof isAdminAuthorName === 'function' && isAdminAuthorName(c.author));
+          const adminTag = isAdmComment ? getAdminBadgeHtml(true) : '';
           const spoilerTag = c.isSpoiler ? `<span class="badge red" style="margin-left:8px;font-size:10px">⚠️ SPOİLER</span>` : '';
           const bodyHtml = c.isSpoiler
             ? `<div class="spoiler-box" id="spBox_${idx}">
@@ -786,7 +788,7 @@
           return `
             <div style="background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px">
               <div style="display:flex;justify-content:space-between;margin-bottom:6px;align-items:center">
-                <span style="font-weight:700;font-size:13.5px;color:var(--ac)">👤 ${safeAuthor}${spoilerTag}</span>
+                <span style="font-weight:700;font-size:13.5px;color:var(--ac)">${isAdmComment ? '🛡️' : '👤'} ${safeAuthor}${adminTag}${spoilerTag}</span>
                 <span style="font-size:11.5px;color:var(--mut)">${c.time}</span>
               </div>
               ${bodyHtml}
@@ -811,7 +813,7 @@
         const user = getCurrentUser();
         const author = (user && user.isLoggedIn) ? user.name : 'Misafir';
         const comments = loadComments();
-        comments.unshift({ author, text: val, time: 'Az önce', isSpoiler: isSpoilerMarked });
+        comments.unshift({ author, isAdmin: isAdmin(), text: val, time: 'Az önce', isSpoiler: isSpoilerMarked });
         localStorage.setItem(commentStorageKey, JSON.stringify(comments));
         input.value = '';
         isSpoilerMarked = false;
