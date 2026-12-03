@@ -1126,7 +1126,8 @@ function openMovieFormModal(movie = null) {
                 <textarea id="adm_embed" class="form-input" style="min-height:68px;font-family:monospace;font-size:12px" placeholder='<iframe src="https://..."></iframe> veya https://...'></textarea>
               </div>
             </div>
-            <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px">
+            <div style="display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap">
+              <button type="button" id="adm_manage_embeds_btn" class="btn g" style="display:none;margin-right:auto">🎬 Embed Linklerini Düzenle</button>
               <button type="button" class="btn g" onclick="closeMovieFormModal()">İptal</button>
               <button type="submit" class="btn">Kaydet</button>
             </div>
@@ -1155,11 +1156,21 @@ function openMovieFormModal(movie = null) {
     const firstEmbed = (movie.sources || []).find(s => s && s.embed);
     document.getElementById('adm_player_name').value = firstEmbed ? firstEmbed.name : '';
     document.getElementById('adm_embed').value = firstEmbed ? firstEmbed.embed : '';
+    const embBtn = document.getElementById('adm_manage_embeds_btn');
+    if (embBtn) {
+      embBtn.style.display = 'inline-flex';
+      embBtn.onclick = () => {
+        closeMovieFormModal();
+        openAddPlayerModal(movie.id, 'altyazi');
+      };
+    }
   } else {
     document.getElementById('admModalTitle').textContent = "⚡ Yeni Film Ekle";
     document.getElementById('admMovieForm').reset();
     document.getElementById('adm_movie_id').value = '';
     document.getElementById('adm_poster').value = "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?auto=format&fit=crop&w=600&q=80";
+    const embBtn = document.getElementById('adm_manage_embeds_btn');
+    if (embBtn) embBtn.style.display = 'none';
   }
 
   modal.style.display = 'flex';
@@ -1347,16 +1358,66 @@ function renderExistingPlayersInModal(movie) {
     listEl.innerHTML = `<div style="font-size:12px;color:var(--mut);padding:8px 0">Henüz özel embed player eklenmemiş.</div>`;
     return;
   }
-  listEl.innerHTML = custom.map(s => `
+  listEl.innerHTML = custom.map(s => {
+    const parsed = parseEmbedSource(s.embed);
+    const preview = parsed ? parsed.url : s.embed;
+    return `
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:var(--input-bg);border:1px solid var(--line);border-radius:8px;margin-bottom:6px;font-size:12.5px">
       <div style="min-width:0;flex:1">
-        <b>${escapeHtmlStr(s.name)}</b>
-        <span class="badge gold" style="margin-left:6px;font-size:10.5px">${escapeHtmlStr(s.res || '1080p')}</span>
-        <span style="color:var(--mut);font-size:11px;margin-left:6px">${s.lang === 'dublaj' ? 'Dublaj' : s.lang === 'altyazi' ? 'Altyazı' : s.lang === 'yerli' ? 'Yerli' : 'Tüm Diller'}</span>
+        <div>
+          <b>${escapeHtmlStr(s.name)}</b>
+          <span class="badge gold" style="margin-left:6px;font-size:10.5px">${escapeHtmlStr(s.res || '1080p')}</span>
+          <span style="color:var(--mut);font-size:11px;margin-left:6px">${s.lang === 'dublaj' ? 'Dublaj' : s.lang === 'altyazi' ? 'Altyazı' : s.lang === 'yerli' ? 'Yerli' : 'Tüm Diller'}</span>
+        </div>
+        <div style="font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;font-family:monospace">${escapeHtmlStr(preview)}</div>
       </div>
-      <button type="button" onclick="handleDeletePlayerInModal(${movie.id}, '${s.id}')" class="btn" style="background:#dc2626;padding:4px 9px;font-size:11px">🗑️</button>
+      <div style="display:flex;gap:5px;flex-shrink:0">
+        <button type="button" onclick="handleEditPlayerInModal(${movie.id}, '${s.id}')" class="btn g" style="padding:4px 9px;font-size:11px" title="Embed Linkini Düzenle">✏️</button>
+        <button type="button" onclick="handleDeletePlayerInModal(${movie.id}, '${s.id}')" class="btn" style="background:#dc2626;padding:4px 9px;font-size:11px" title="Sil">🗑️</button>
+      </div>
     </div>
-  `).join('');
+  `;
+  }).join('');
+}
+
+function handleEditPlayerInModal(movieId, playerId) {
+  if (!requireAdmin()) return;
+  const movie = MOVIES.find(m => m.id === movieId);
+  if (!movie || !Array.isArray(movie.sources)) return;
+  const src = movie.sources.find(s => s && String(s.id) === String(playerId));
+  if (!src) return;
+
+  document.getElementById('ply_edit_id').value = String(src.id);
+  const selectEl = document.getElementById('ply_name');
+  const presets = ['VidMoly', 'Ok.Ru', 'Pixel', 'Filemoon'];
+  if (presets.includes(src.name)) {
+    selectEl.value = src.name;
+    document.getElementById('ply_custom_name_wrap').style.display = 'none';
+  } else {
+    selectEl.value = '__custom__';
+    document.getElementById('ply_custom_name_wrap').style.display = 'block';
+    document.getElementById('ply_custom_name').value = src.name || '';
+  }
+  document.getElementById('ply_res').value = src.res || '1080p';
+  document.getElementById('ply_lang').value = src.lang || 'altyazi';
+  document.getElementById('ply_embed').value = src.embed || '';
+  document.getElementById('ply_submit_btn').textContent = '💾 Embedi Güncelle';
+  document.getElementById('ply_cancel_edit_btn').style.display = 'inline-flex';
+}
+
+function cancelPlayerEditInModal() {
+  const form = document.getElementById('addPlayerForm');
+  if (form) form.reset();
+  const editEl = document.getElementById('ply_edit_id');
+  if (editEl) editEl.value = '';
+  const selectEl = document.getElementById('ply_name');
+  if (selectEl) selectEl.value = 'VidMoly';
+  const customWrap = document.getElementById('ply_custom_name_wrap');
+  if (customWrap) customWrap.style.display = 'none';
+  const submitBtn = document.getElementById('ply_submit_btn');
+  if (submitBtn) submitBtn.textContent = 'Player Ekle';
+  const cancelBtn = document.getElementById('ply_cancel_edit_btn');
+  if (cancelBtn) cancelBtn.style.display = 'none';
 }
 
 function handleDeletePlayerInModal(movieId, playerId) {
@@ -1381,7 +1442,7 @@ function openAddPlayerModal(movieId, defaultLang = 'altyazi', onSaved = null) {
         <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;padding:24px;box-shadow:var(--shadow)">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:12px">
             <div>
-              <h3 style="font-size:17px;font-weight:800;color:var(--tx)">🎬 Player / Embed Kodu Ekle</h3>
+              <h3 style="font-size:17px;font-weight:800;color:var(--tx)">🎬 Player & Embed Yönetimi</h3>
               <span id="ply_movie_title" style="font-size:12px;color:var(--mut)"></span>
             </div>
             <button type="button" onclick="closeAddPlayerModal()" style="background:none;border:0;color:var(--mut);font-size:22px;cursor:pointer">×</button>
@@ -1394,6 +1455,7 @@ function openAddPlayerModal(movieId, defaultLang = 'altyazi', onSaved = null) {
 
           <form id="addPlayerForm" onsubmit="saveAddPlayerSubmit(event)" style="border-top:1px solid var(--line);padding-top:14px">
             <input type="hidden" id="ply_movie_id">
+            <input type="hidden" id="ply_edit_id" value="">
             <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
               <div class="filter-group" style="margin-bottom:12px">
                 <label>Player</label>
@@ -1438,8 +1500,9 @@ function openAddPlayerModal(movieId, defaultLang = 'altyazi', onSaved = null) {
             </div>
 
             <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px">
+              <button type="button" id="ply_cancel_edit_btn" class="btn g" style="display:none" onclick="cancelPlayerEditInModal()">Düzenlemeyi İptal Et</button>
               <button type="button" class="btn g" onclick="closeAddPlayerModal()">Kapat</button>
-              <button type="submit" class="btn">Player Ekle</button>
+              <button type="submit" id="ply_submit_btn" class="btn">Player Ekle</button>
             </div>
           </form>
         </div>
@@ -1449,11 +1512,9 @@ function openAddPlayerModal(movieId, defaultLang = 'altyazi', onSaved = null) {
     modal = document.getElementById('addPlayerModal');
   }
 
-  document.getElementById('addPlayerForm').reset();
+  cancelPlayerEditInModal();
   document.getElementById('ply_movie_id').value = movie.id;
   document.getElementById('ply_movie_title').textContent = `${movie.title} (${movie.year})`;
-  document.getElementById('ply_name').value = 'VidMoly';
-  document.getElementById('ply_custom_name_wrap').style.display = 'none';
   document.getElementById('ply_lang').value = defaultLang || 'altyazi';
   renderExistingPlayersInModal(movie);
   modal.style.display = 'flex';
@@ -1479,6 +1540,28 @@ function saveAddPlayerSubmit(e) {
   if (!parseEmbedSource(embed)) {
     showToast('Geçerli bir iframe embed kodu veya https:// video bağlantısı girin.', 'error');
     return;
+  }
+
+  const editId = (document.getElementById('ply_edit_id')?.value || '').trim();
+  if (editId) {
+    const mIdx = MOVIES.findIndex(m => m.id === movieId);
+    if (mIdx !== -1 && Array.isArray(MOVIES[mIdx].sources)) {
+      const sIdx = MOVIES[mIdx].sources.findIndex(s => s && String(s.id) === editId);
+      if (sIdx !== -1) {
+        MOVIES[mIdx].sources[sIdx] = {
+          ...MOVIES[mIdx].sources[sIdx],
+          name, res, lang, embed
+        };
+        saveMovies(MOVIES);
+        showToast(`${name} (${res}) embed linki güncellendi!`, 'success');
+        cancelPlayerEditInModal();
+        renderExistingPlayersInModal(MOVIES[mIdx]);
+        if (typeof _playerModalOnSaved === 'function') {
+          _playerModalOnSaved(MOVIES[mIdx].sources[sIdx]);
+        }
+        return;
+      }
+    }
   }
 
   const created = addMoviePlayer(movieId, { name, res, lang, embed });
