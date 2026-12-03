@@ -276,13 +276,14 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="public/js/app.js?v=26"></script>
+  <script src="public/js/app.js?v=27"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(window.location.search);
       const pathMatch = window.location.pathname.match(/\/izle\/([^\/?#]+)/i);
       const filmSlug = pathMatch ? decodeURIComponent(pathMatch[1]) : (params.get('film') || params.get('s'));
-      const dilParam = (params.get('dil') || 'dublaj').toLowerCase();
+      const rawDil = (params.get('dil') || 'altyazi').toLowerCase();
+      const dilParam = rawDil === 'yerli' ? 'yerli' : 'altyazi';
       const movieId = parseInt(params.get('id'), 10);
 
       let movie = null;
@@ -296,7 +297,7 @@
       if (!movie && movieId) movie = MOVIES.find(m => m.id === movieId);
       if (!movie) movie = MOVIES[0];
 
-      const dilLabel = dilParam === 'altyazi' ? 'Türkçe Altyazılı' : (dilParam === 'yerli' ? 'Yerli Film' : 'Türkçe Dublaj');
+      const dilLabel = dilParam === 'yerli' ? 'Yerli Film' : 'Türkçe Altyazılı';
       const cleanQuality = (movie.quality || '1080p').replace(/\s*(Full\s*HD|FHD|HD|SD)/gi, '').trim();
       const aboutUrl = getMovieUrl(movie);
 
@@ -314,18 +315,13 @@
       document.getElementById('watchSummaryTitle').textContent = `${movie.title} (${movie.year}) — ${dilLabel}`;
       document.getElementById('watchSummaryText').textContent = movie.summary;
 
-      // Altyazı / Dublaj Sekmeleri
-      const isDub = movie.lang.includes("Dublaj");
-      const isSub = movie.lang.includes("Altyazı");
+      // Altyazı / Yerli Sekmeleri
+      const isYerli = (movie.lang || '').includes("Yerli");
       let langTabsHtml = '';
-      if (isSub) {
-        langTabsHtml += `<a href="${getWatchUrl(movie, 'altyazi')}" class="p-tab-btn ${dilParam === 'altyazi' ? 'active' : ''}">💬 Altyazı</a>`;
-      }
-      if (isDub) {
-        langTabsHtml += `<a href="${getWatchUrl(movie, 'dublaj')}" class="p-tab-btn ${dilParam === 'dublaj' ? 'active' : ''}">🎙️ Dublaj</a>`;
-      }
-      if (!isDub && !isSub) {
+      if (isYerli) {
         langTabsHtml += `<a href="${getWatchUrl(movie, 'yerli')}" class="p-tab-btn active">🇹🇷 Yerli</a>`;
+      } else {
+        langTabsHtml += `<a href="${getWatchUrl(movie, 'altyazi')}" class="p-tab-btn active">💬 Altyazı</a>`;
       }
       document.getElementById('langTabsSlot').innerHTML = langTabsHtml;
 
