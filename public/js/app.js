@@ -1049,6 +1049,13 @@ function openMovieFormModal(movie = null) {
           </div>
           <form id="admMovieForm" onsubmit="saveMovieFormSubmit(event)">
             <input type="hidden" id="adm_movie_id">
+            <div style="background:var(--input-bg);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:14px">
+              <label style="display:block;font-size:12px;font-weight:800;color:var(--mut);margin-bottom:6px">🎬 IMDb Kodu (tt...) ile Bilgileri Otomatik Çek</label>
+              <div style="display:flex;gap:8px">
+                <input type="text" id="adm_imdb_tt" class="form-input" placeholder="Örn: tt1839578 veya IMDb linki" style="flex:1">
+                <button type="button" id="adm_fetch_tt_btn" onclick="fetchMovieByImdbId()" class="btn" style="white-space:nowrap;padding:8px 14px;font-size:12.5px">🔍 Bilgileri Çek</button>
+              </div>
+            </div>
             <div class="filter-group">
               <label>Film Başlığı</label>
               <input type="text" id="adm_title" class="form-input" required placeholder="Örn: Gladyatör 2">
@@ -1168,6 +1175,7 @@ function openMovieFormModal(movie = null) {
     document.getElementById('admModalTitle').textContent = "⚡ Yeni Film Ekle";
     document.getElementById('admMovieForm').reset();
     document.getElementById('adm_movie_id').value = '';
+    _fetchedImdbCast = null;
     document.getElementById('adm_sub_player').value = 'VidMoly';
     document.getElementById('adm_poster').value = "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?auto=format&fit=crop&w=600&q=80";
     const embBtn = document.getElementById('adm_manage_embeds_btn');
@@ -1180,6 +1188,120 @@ function openMovieFormModal(movie = null) {
 function closeMovieFormModal() {
   const modal = document.getElementById('adminMovieModal');
   if (modal) modal.style.display = 'none';
+}
+
+let _fetchedImdbCast = null;
+
+const EN_TO_TR_GENRES = {
+  'Drama': 'Dram', 'Action': 'Aksiyon', 'Comedy': 'Komedi', 'Crime': 'Suç',
+  'Sci-Fi': 'Bilim Kurgu', 'Science Fiction': 'Bilim Kurgu', 'Thriller': 'Gerilim',
+  'Horror': 'Korku', 'Romance': 'Romantik', 'Adventure': 'Macera',
+  'Animation': 'Animasyon', 'Fantasy': 'Fantastik', 'Mystery': 'Gizem',
+  'Biography': 'Biyografi', 'History': 'Tarih', 'War': 'Savaş',
+  'Family': 'Aile', 'Western': 'Western', 'Documentary': 'Belgesel',
+  'Musical': 'Müzikal', 'Music': 'Müzik'
+};
+
+async function fetchMovieByImdbId() {
+  if (!requireAdmin()) return;
+  const rawInput = (document.getElementById('adm_imdb_tt')?.value || '').trim();
+  const ttMatch = rawInput.match(/tt\d{5,10}/i);
+  if (!ttMatch) {
+    showToast('Geçerli bir IMDb kodu girin (örn: tt1839578).', 'error');
+    return;
+  }
+  const ttId = ttMatch[0].toLowerCase();
+  const btn = document.getElementById('adm_fetch_tt_btn');
+  const oldText = btn ? btn.textContent : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Çekiliyor...';
+  }
+
+  try {
+    let title = '';
+    let origTitle = '';
+    let year = '';
+    let duration = '';
+    let imdb = '';
+    let genres = '';
+    let director = '';
+    let poster = '';
+    let summary = '';
+    let actorsList = [];
+
+    // 1. OMDb API (CORS açık)
+    try {
+      const omdbRes = await fetch(`https://www.omdbapi.com/?i=${encodeURIComponent(ttId)}&plot=full&apikey=trilogy`);
+      if (omdbRes.ok) {
+        const d = await omdbRes.json();
+        if (d && d.Response === 'True') {
+          origTitle = d.Title || '';
+          title = origTitle;
+          const yrMatch = String(d.Year || '').match(/\d{4}/);
+          year = yrMatch ? yrMatch[0] : '';
+          const rtMatch = String(d.Runtime || '').match(/\d+/);
+          duration = rtMatch ? `${rtMatch[0]} dk` : '';
+          imdb = (d.imdbRating && d.imdbRating !== 'N/A') ? d.imdbRating : '';
+          if (d.Genre && d.Genre !== 'N/A') {
+            genres = d.Genre.split(',').map(g => EN_TO_TR_GENRES[g.trim()] || g.trim()).join(', ');
+          }
+          director = (d.Director && d.Director !== 'N/A') ? d.Director : '';
+          poster = (d.Poster && d.Poster !== 'N/A') ? d.Poster : '';
+          summary = (d.Plot && d.Plot !== 'N/A') ? d.Plot : '';
+          if (d.Actors && d.Actors !== 'N/A') {
+            actorsList = d.Actors.split(',').map(a => ({ name: a.trim(), role: 'Oyuncu' })).filter(a => a.name);
+          }
+        }
+      }
+    } catch (e) {}
+
+    // 2. Wikidata SPARQL (Türkçe başlık/açıklama veya OMDb yedek)
+    try {
+      const sparql = `SELECT ?itemLabel ?itemDescription ?date ?duration ?directorLabel WHERE { ?item wdt:P345 "${ttId}". OPTIONAL { ?item wdt:P577 ?date. } OPTIONAL { ?item wdt:P2047 ?duration. } OPTIONAL { ?item wdt:P57 ?director. } SERVICE wikibase:label { bd:serviceParam wikibase:language "tr,en". } } LIMIT 1`;
+      const wdRes = await fetch(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(sparql)}`);
+      if (wdRes.ok) {
+        const wd = await wdRes.json();
+        const b = wd?.results?.bindings?.[0];
+        if (b) {
+          if (b.itemLabel?.value && !/^Q\d+$/.test(b.itemLabel.value)) {
+            if (!origTitle) origTitle = b.itemLabel.value;
+            if (b.itemLabel['xml:lang'] === 'tr' || !title) title = b.itemLabel.value;
+          }
+          if (!year && b.date?.value) {
+            const ym = b.date.value.match(/\d{4}/);
+            if (ym) year = ym[0];
+          }
+          if (!duration && b.duration?.value) duration = `${Math.round(Number(b.duration.value))} dk`;
+          if (!director && b.directorLabel?.value) director = b.directorLabel.value;
+          if (!summary && b.itemDescription?.value) summary = b.itemDescription.value;
+        }
+      }
+    } catch (e) {}
+
+    if (!title && !origTitle) {
+      showToast(`${ttId} için film bilgisi bulunamadı.`, 'error');
+      return;
+    }
+
+    if (title) document.getElementById('adm_title').value = title;
+    if (origTitle) document.getElementById('adm_orig_title').value = origTitle;
+    if (year) document.getElementById('adm_year').value = year;
+    if (duration) document.getElementById('adm_duration').value = duration;
+    if (imdb) document.getElementById('adm_imdb').value = imdb;
+    if (genres) document.getElementById('adm_genres').value = genres;
+    if (director) document.getElementById('adm_director').value = director;
+    if (poster) document.getElementById('adm_poster').value = poster;
+    if (summary) document.getElementById('adm_summary').value = summary;
+    _fetchedImdbCast = actorsList.length ? actorsList : null;
+
+    showToast(`"${title || origTitle}" bilgileri çekildi!`, 'success');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = oldText || '🔍 Bilgileri Çek';
+    }
+  }
 }
 
 async function saveMovieFormSubmit(e) {
@@ -1246,7 +1368,7 @@ async function saveMovieFormSubmit(e) {
       lang,
       genres: genres.length ? genres : ["Sinema"],
       director: director || "Belirtilmemiş",
-      cast: ["Oyuncu Bilgisi"],
+      cast: (_fetchedImdbCast && _fetchedImdbCast.length) ? _fetchedImdbCast : [{ name: director || "Oyuncu Bilgisi", role: "Oyuncu" }],
       banner: poster,
       poster,
       summary,
