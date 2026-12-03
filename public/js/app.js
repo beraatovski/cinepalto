@@ -1219,7 +1219,7 @@ async function fetchMovieByImdbId() {
   }
 
   try {
-    let title = '';
+    let trTitle = '';
     let origTitle = '';
     let year = '';
     let duration = '';
@@ -1227,64 +1227,91 @@ async function fetchMovieByImdbId() {
     let genres = '';
     let director = '';
     let poster = '';
-    let summary = '';
+    let enPlot = '';
+    let trSummary = '';
+    let trWikiSlug = '';
     let actorsList = [];
 
-    // 1. OMDb API (CORS açık)
-    try {
-      const omdbRes = await fetch(`https://www.omdbapi.com/?i=${encodeURIComponent(ttId)}&plot=full&apikey=trilogy`);
-      if (omdbRes.ok) {
-        const d = await omdbRes.json();
-        if (d && d.Response === 'True') {
-          origTitle = d.Title || '';
-          title = origTitle;
-          const yrMatch = String(d.Year || '').match(/\d{4}/);
-          year = yrMatch ? yrMatch[0] : '';
-          const rtMatch = String(d.Runtime || '').match(/\d+/);
-          duration = rtMatch ? `${rtMatch[0]} dk` : '';
-          imdb = (d.imdbRating && d.imdbRating !== 'N/A') ? d.imdbRating : '';
-          if (d.Genre && d.Genre !== 'N/A') {
-            genres = d.Genre.split(',').map(g => EN_TO_TR_GENRES[g.trim()] || g.trim()).join(', ');
-          }
-          director = (d.Director && d.Director !== 'N/A') ? d.Director : '';
-          poster = (d.Poster && d.Poster !== 'N/A') ? d.Poster : '';
-          summary = (d.Plot && d.Plot !== 'N/A') ? d.Plot : '';
-          if (d.Actors && d.Actors !== 'N/A') {
-            actorsList = d.Actors.split(',').map(a => ({ name: a.trim(), role: 'Oyuncu' })).filter(a => a.name);
+    const omdbPromise = fetch(`https://www.omdbapi.com/?i=${encodeURIComponent(ttId)}&plot=short&apikey=trilogy`)
+      .then(r => r.ok ? r.json() : null)
+      .catch(() => null);
+
+    const sparql = `SELECT ?trLabel ?enLabel ?origLabel ?trArticle ?date ?duration ?directorLabel WHERE { ?item wdt:P345 "${ttId}". OPTIONAL { ?item rdfs:label ?trLabel. FILTER(LANG(?trLabel) = "tr") } OPTIONAL { ?item rdfs:label ?enLabel. FILTER(LANG(?enLabel) = "en") } OPTIONAL { ?item wdt:P1476 ?origLabel. } OPTIONAL { ?trArticle schema:about ?item; schema:isPartOf <https://tr.wikipedia.org/>. } OPTIONAL { ?item wdt:P577 ?date. } OPTIONAL { ?item wdt:P2047 ?duration. } OPTIONAL { ?item wdt:P57 ?director. ?director rdfs:label ?directorLabel. FILTER(LANG(?directorLabel) IN ("tr","en")) } } LIMIT 1`;
+    const wdPromise = fetch(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(sparql)}`)
+      .then(r => r.ok ? r.json() : null)
+      .catch(() => null);
+
+    const [d, wd] = await Promise.all([omdbPromise, wdPromise]);
+
+    if (d && d.Response === 'True') {
+      origTitle = d.Title || '';
+      const yrMatch = String(d.Year || '').match(/\d{4}/);
+      year = yrMatch ? yrMatch[0] : '';
+      const rtMatch = String(d.Runtime || '').match(/\d+/);
+      duration = rtMatch ? `${rtMatch[0]} dk` : '';
+      imdb = (d.imdbRating && d.imdbRating !== 'N/A') ? d.imdbRating : '';
+      if (d.Genre && d.Genre !== 'N/A') {
+        genres = d.Genre.split(',').map(g => EN_TO_TR_GENRES[g.trim()] || g.trim()).join(', ');
+      }
+      director = (d.Director && d.Director !== 'N/A') ? d.Director : '';
+      poster = (d.Poster && d.Poster !== 'N/A') ? d.Poster : '';
+      enPlot = (d.Plot && d.Plot !== 'N/A') ? d.Plot : '';
+      if (d.Actors && d.Actors !== 'N/A') {
+        actorsList = d.Actors.split(',').map(a => ({ name: a.trim(), role: 'Oyuncu' })).filter(a => a.name);
+      }
+    }
+
+    const b = wd?.results?.bindings?.[0];
+    if (b) {
+      if (b.trLabel?.value) trTitle = b.trLabel.value.trim();
+      if (!origTitle) origTitle = (b.origLabel?.value || b.enLabel?.value || '').trim();
+      if (!year && b.date?.value) {
+        const ym = b.date.value.match(/\d{4}/);
+        if (ym) year = ym[0];
+      }
+      if (!duration && b.duration?.value) duration = `${Math.round(Number(b.duration.value))} dk`;
+      if (!director && b.directorLabel?.value) director = b.directorLabel.value;
+      if (b.trArticle?.value) {
+        const parts = b.trArticle.value.split('/wiki/');
+        if (parts[1]) trWikiSlug = parts[1];
+      }
+    }
+
+    // Türkçe Vikipedi özeti + başlığı
+    if (trWikiSlug) {
+      try {
+        const wikiRes = await fetch(`https://tr.wikipedia.org/api/rest_v1/page/summary/${trWikiSlug}`);
+        if (wikiRes.ok) {
+          const wj = await wikiRes.json();
+          if (wj && wj.extract) trSummary = wj.extract.trim();
+          if (!trTitle && wj && wj.title) {
+            trTitle = wj.title.replace(/\s*\((film|dizi|[^)]*yapım)\)\s*$/i, '').trim();
           }
         }
-      }
-    } catch (e) {}
+      } catch (e) {}
+    }
 
-    // 2. Wikidata SPARQL (Türkçe başlık/açıklama veya OMDb yedek)
-    try {
-      const sparql = `SELECT ?itemLabel ?itemDescription ?date ?duration ?directorLabel WHERE { ?item wdt:P345 "${ttId}". OPTIONAL { ?item wdt:P577 ?date. } OPTIONAL { ?item wdt:P2047 ?duration. } OPTIONAL { ?item wdt:P57 ?director. } SERVICE wikibase:label { bd:serviceParam wikibase:language "tr,en". } } LIMIT 1`;
-      const wdRes = await fetch(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(sparql)}`);
-      if (wdRes.ok) {
-        const wd = await wdRes.json();
-        const b = wd?.results?.bindings?.[0];
-        if (b) {
-          if (b.itemLabel?.value && !/^Q\d+$/.test(b.itemLabel.value)) {
-            if (!origTitle) origTitle = b.itemLabel.value;
-            if (b.itemLabel['xml:lang'] === 'tr' || !title) title = b.itemLabel.value;
-          }
-          if (!year && b.date?.value) {
-            const ym = b.date.value.match(/\d{4}/);
-            if (ym) year = ym[0];
-          }
-          if (!duration && b.duration?.value) duration = `${Math.round(Number(b.duration.value))} dk`;
-          if (!director && b.directorLabel?.value) director = b.directorLabel.value;
-          if (!summary && b.itemDescription?.value) summary = b.itemDescription.value;
+    // Vikipedi özeti yoksa İngilizce özeti Türkçeye çevir
+    if (!trSummary && enPlot) {
+      try {
+        const shortPlot = enPlot.slice(0, 450);
+        const trRes = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(shortPlot)}&langpair=en|tr`);
+        if (trRes.ok) {
+          const tj = await trRes.json();
+          if (tj?.responseData?.translatedText) trSummary = tj.responseData.translatedText.trim();
         }
-      }
-    } catch (e) {}
+      } catch (e) {}
+    }
 
-    if (!title && !origTitle) {
+    const finalTitle = trTitle || origTitle;
+    const finalSummary = trSummary || enPlot;
+
+    if (!finalTitle && !origTitle) {
       showToast(`${ttId} için film bilgisi bulunamadı.`, 'error');
       return;
     }
 
-    if (title) document.getElementById('adm_title').value = title;
+    if (finalTitle) document.getElementById('adm_title').value = finalTitle;
     if (origTitle) document.getElementById('adm_orig_title').value = origTitle;
     if (year) document.getElementById('adm_year').value = year;
     if (duration) document.getElementById('adm_duration').value = duration;
@@ -1292,10 +1319,10 @@ async function fetchMovieByImdbId() {
     if (genres) document.getElementById('adm_genres').value = genres;
     if (director) document.getElementById('adm_director').value = director;
     if (poster) document.getElementById('adm_poster').value = poster;
-    if (summary) document.getElementById('adm_summary').value = summary;
+    if (finalSummary) document.getElementById('adm_summary').value = finalSummary;
     _fetchedImdbCast = actorsList.length ? actorsList : null;
 
-    showToast(`"${title || origTitle}" bilgileri çekildi!`, 'success');
+    showToast(`"${finalTitle}" bilgileri Türkçe özetle çekildi!`, 'success');
   } finally {
     if (btn) {
       btn.disabled = false;
