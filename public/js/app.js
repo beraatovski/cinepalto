@@ -1,9 +1,9 @@
-/**
+﻿/**
  * CinePalto - Film Platformu Çekirdek Veri & Üyelik Sistemi
  * Veritabanı: IMDb Top 100 Listesi (Sadece 1080p ve altı)
  */
 
-const DB_VERSION = 'imdb_top_100_v8';
+const DB_VERSION = 'imdb_top_100_v9';
 
 function slugify(text) {
   return String(text || '')
@@ -27,7 +27,7 @@ function getMovieUrl(movie) {
   return `/hakkinda/${encodeURIComponent(slug)}`;
 }
 
-function getWatchUrl(movie, langType = 'dublaj') {
+function getWatchUrl(movie, langType = 'altyazi') {
   const slug = getMovieSlug(movie);
   const dil = encodeURIComponent(langType);
   if (typeof window !== 'undefined' && window.location && window.location.protocol === 'file:') {
@@ -51,105 +51,105 @@ function formatDuration(dur) {
 
 // [rank, title, originalTitle, year, duration, imdb, country, genres, director, lang]
 const RAW_TOP_100 = [
-  [1, "Esaretin Bedeli", "The Shawshank Redemption", 1994, "142 dk", 9.3, "ABD", ["Dram"], "Frank Darabont", "Türkçe Dublaj & Altyazı"],
-  [2, "Baba", "The Godfather", 1972, "175 dk", 9.2, "ABD", ["Suç", "Dram"], "Francis Ford Coppola", "Türkçe Dublaj & Altyazı"],
-  [3, "Kara Şövalye", "The Dark Knight", 2008, "152 dk", 9.0, "ABD", ["Aksiyon", "Suç", "Dram"], "Christopher Nolan", "Türkçe Dublaj & Altyazı"],
-  [4, "Baba 2", "The Godfather Part II", 1974, "202 dk", 9.0, "ABD", ["Suç", "Dram"], "Francis Ford Coppola", "Türkçe Dublaj & Altyazı"],
+  [1, "Esaretin Bedeli", "The Shawshank Redemption", 1994, "142 dk", 9.3, "ABD", ["Dram"], "Frank Darabont", "Türkçe Altyazı"],
+  [2, "Baba", "The Godfather", 1972, "175 dk", 9.2, "ABD", ["Suç", "Dram"], "Francis Ford Coppola", "Türkçe Altyazı"],
+  [3, "Kara Şövalye", "The Dark Knight", 2008, "152 dk", 9.0, "ABD", ["Aksiyon", "Suç", "Dram"], "Christopher Nolan", "Türkçe Altyazı"],
+  [4, "Baba 2", "The Godfather Part II", 1974, "202 dk", 9.0, "ABD", ["Suç", "Dram"], "Francis Ford Coppola", "Türkçe Altyazı"],
   [5, "12 Öfkeli Adam", "12 Angry Men", 1957, "96 dk", 9.0, "ABD", ["Suç", "Dram"], "Sidney Lumet", "Türkçe Altyazı"],
-  [6, "Schindler'in Listesi", "Schindler's List", 1993, "195 dk", 9.0, "ABD", ["Biyografi", "Dram", "Tarih"], "Steven Spielberg", "Türkçe Dublaj & Altyazı"],
-  [7, "Yüzüklerin Efendisi: Kralın Dönüşü", "The Lord of the Rings: The Return of the King", 2003, "201 dk", 9.0, "Yeni Zelanda", ["Aksiyon", "Macera", "Dram", "Fantastik"], "Peter Jackson", "Türkçe Dublaj & Altyazı"],
-  [8, "Ucuz Roman", "Pulp Fiction", 1994, "154 dk", 8.9, "ABD", ["Suç", "Dram"], "Quentin Tarantino", "Türkçe Dublaj & Altyazı"],
-  [9, "Yüzüklerin Efendisi: Yüzük Kardeşliği", "The Lord of the Rings: The Fellowship of the Ring", 2001, "178 dk", 8.9, "Yeni Zelanda", ["Aksiyon", "Macera", "Dram", "Fantastik"], "Peter Jackson", "Türkçe Dublaj & Altyazı"],
-  [10, "İyi, Kötü ve Çirkin", "Il buono, il brutto, il cattivo", 1966, "178 dk", 8.8, "İtalya", ["Macera", "Western"], "Sergio Leone", "Türkçe Dublaj & Altyazı"],
-  [11, "Forrest Gump", "Forrest Gump", 1994, "142 dk", 8.8, "ABD", ["Dram", "Romantik"], "Robert Zemeckis", "Türkçe Dublaj & Altyazı"],
-  [12, "Yüzüklerin Efendisi: İki Kule", "The Lord of the Rings: The Two Towers", 2002, "179 dk", 8.8, "Yeni Zelanda", ["Aksiyon", "Macera", "Dram", "Fantastik"], "Peter Jackson", "Türkçe Dublaj & Altyazı"],
-  [13, "Dövüş Kulübü", "Fight Club", 1999, "139 dk", 8.8, "ABD", ["Dram"], "David Fincher", "Türkçe Dublaj & Altyazı"],
-  [14, "Başlangıç", "Inception", 2010, "148 dk", 8.8, "ABD", ["Aksiyon", "Macera", "Bilim Kurgu"], "Christopher Nolan", "Türkçe Dublaj & Altyazı"],
-  [15, "Yıldız Savaşları: İmparator", "Star Wars: Episode V - The Empire Strikes Back", 1980, "124 dk", 8.7, "ABD", ["Aksiyon", "Macera", "Fantastik"], "Irvin Kershner", "Türkçe Dublaj & Altyazı"],
-  [16, "Matrix", "The Matrix", 1999, "136 dk", 8.7, "ABD", ["Aksiyon", "Bilim Kurgu"], "Lana & Lilly Wachowski", "Türkçe Dublaj & Altyazı"],
-  [17, "Sıkı Dostlar", "Goodfellas", 1990, "145 dk", 8.7, "ABD", ["Biyografi", "Suç", "Dram"], "Martin Scorsese", "Türkçe Dublaj & Altyazı"],
-  [18, "Guguk Kuşu", "One Flew Over the Cuckoo's Nest", 1975, "133 dk", 8.7, "ABD", ["Dram"], "Milos Forman", "Türkçe Dublaj & Altyazı"],
-  [19, "Yıldızlararası", "Interstellar", 2014, "169 dk", 8.7, "ABD", ["Macera", "Dram", "Bilim Kurgu"], "Christopher Nolan", "Türkçe Dublaj & Altyazı"],
-  [20, "Yedi", "Se7en", 1995, "127 dk", 8.6, "ABD", ["Suç", "Dram", "Gerilim"], "David Fincher", "Türkçe Dublaj & Altyazı"],
+  [6, "Schindler'in Listesi", "Schindler's List", 1993, "195 dk", 9.0, "ABD", ["Biyografi", "Dram", "Tarih"], "Steven Spielberg", "Türkçe Altyazı"],
+  [7, "Yüzüklerin Efendisi: Kralın Dönüşü", "The Lord of the Rings: The Return of the King", 2003, "201 dk", 9.0, "Yeni Zelanda", ["Aksiyon", "Macera", "Dram", "Fantastik"], "Peter Jackson", "Türkçe Altyazı"],
+  [8, "Ucuz Roman", "Pulp Fiction", 1994, "154 dk", 8.9, "ABD", ["Suç", "Dram"], "Quentin Tarantino", "Türkçe Altyazı"],
+  [9, "Yüzüklerin Efendisi: Yüzük Kardeşliği", "The Lord of the Rings: The Fellowship of the Ring", 2001, "178 dk", 8.9, "Yeni Zelanda", ["Aksiyon", "Macera", "Dram", "Fantastik"], "Peter Jackson", "Türkçe Altyazı"],
+  [10, "İyi, Kötü ve Çirkin", "Il buono, il brutto, il cattivo", 1966, "178 dk", 8.8, "İtalya", ["Macera", "Western"], "Sergio Leone", "Türkçe Altyazı"],
+  [11, "Forrest Gump", "Forrest Gump", 1994, "142 dk", 8.8, "ABD", ["Dram", "Romantik"], "Robert Zemeckis", "Türkçe Altyazı"],
+  [12, "Yüzüklerin Efendisi: İki Kule", "The Lord of the Rings: The Two Towers", 2002, "179 dk", 8.8, "Yeni Zelanda", ["Aksiyon", "Macera", "Dram", "Fantastik"], "Peter Jackson", "Türkçe Altyazı"],
+  [13, "Dövüş Kulübü", "Fight Club", 1999, "139 dk", 8.8, "ABD", ["Dram"], "David Fincher", "Türkçe Altyazı"],
+  [14, "Başlangıç", "Inception", 2010, "148 dk", 8.8, "ABD", ["Aksiyon", "Macera", "Bilim Kurgu"], "Christopher Nolan", "Türkçe Altyazı"],
+  [15, "Yıldız Savaşları: İmparator", "Star Wars: Episode V - The Empire Strikes Back", 1980, "124 dk", 8.7, "ABD", ["Aksiyon", "Macera", "Fantastik"], "Irvin Kershner", "Türkçe Altyazı"],
+  [16, "Matrix", "The Matrix", 1999, "136 dk", 8.7, "ABD", ["Aksiyon", "Bilim Kurgu"], "Lana & Lilly Wachowski", "Türkçe Altyazı"],
+  [17, "Sıkı Dostlar", "Goodfellas", 1990, "145 dk", 8.7, "ABD", ["Biyografi", "Suç", "Dram"], "Martin Scorsese", "Türkçe Altyazı"],
+  [18, "Guguk Kuşu", "One Flew Over the Cuckoo's Nest", 1975, "133 dk", 8.7, "ABD", ["Dram"], "Milos Forman", "Türkçe Altyazı"],
+  [19, "Yıldızlararası", "Interstellar", 2014, "169 dk", 8.7, "ABD", ["Macera", "Dram", "Bilim Kurgu"], "Christopher Nolan", "Türkçe Altyazı"],
+  [20, "Yedi", "Se7en", 1995, "127 dk", 8.6, "ABD", ["Suç", "Dram", "Gerilim"], "David Fincher", "Türkçe Altyazı"],
   [21, "Şahane Hayat", "It's a Wonderful Life", 1946, "130 dk", 8.6, "ABD", ["Dram", "Fantastik"], "Frank Capra", "Türkçe Altyazı"],
   [22, "Yedi Samuray", "Shichinin no samurai", 1954, "207 dk", 8.6, "Japonya", ["Aksiyon", "Dram"], "Akira Kurosawa", "Türkçe Altyazı"],
-  [23, "Kuzuların Sessizliği", "The Silence of the Lambs", 1991, "118 dk", 8.6, "ABD", ["Suç", "Dram", "Gerilim"], "Jonathan Demme", "Türkçe Dublaj & Altyazı"],
-  [24, "Er Ryan'ı Kurtarmak", "Saving Private Ryan", 1998, "169 dk", 8.6, "ABD", ["Dram", "Savaş"], "Steven Spielberg", "Türkçe Dublaj & Altyazı"],
+  [23, "Kuzuların Sessizliği", "The Silence of the Lambs", 1991, "118 dk", 8.6, "ABD", ["Suç", "Dram", "Gerilim"], "Jonathan Demme", "Türkçe Altyazı"],
+  [24, "Er Ryan'ı Kurtarmak", "Saving Private Ryan", 1998, "169 dk", 8.6, "ABD", ["Dram", "Savaş"], "Steven Spielberg", "Türkçe Altyazı"],
   [25, "Tanrı Kent", "Cidade de Deus", 2002, "130 dk", 8.6, "Brezilya", ["Suç", "Dram"], "Fernando Meirelles", "Türkçe Altyazı"],
-  [26, "Yeşil Yol", "The Green Mile", 1999, "189 dk", 8.6, "ABD", ["Suç", "Dram", "Fantastik"], "Frank Darabont", "Türkçe Dublaj & Altyazı"],
-  [27, "Hayat Güzeldir", "La vita è bella", 1997, "116 dk", 8.6, "İtalya", ["Komedi", "Dram", "Romantik"], "Roberto Benigni", "Türkçe Dublaj & Altyazı"],
-  [28, "Terminatör 2: Kıyamet Günü", "Terminator 2: Judgment Day", 1991, "137 dk", 8.6, "ABD", ["Aksiyon", "Bilim Kurgu"], "James Cameron", "Türkçe Dublaj & Altyazı"],
-  [29, "Yıldız Savaşları: Yeni Bir Umut", "Star Wars: Episode IV - A New Hope", 1977, "121 dk", 8.6, "ABD", ["Aksiyon", "Macera", "Fantastik"], "George Lucas", "Türkçe Dublaj & Altyazı"],
-  [30, "Geleceğe Dönüş", "Back to the Future", 1985, "116 dk", 8.5, "ABD", ["Macera", "Komedi", "Bilim Kurgu"], "Robert Zemeckis", "Türkçe Dublaj & Altyazı"],
+  [26, "Yeşil Yol", "The Green Mile", 1999, "189 dk", 8.6, "ABD", ["Suç", "Dram", "Fantastik"], "Frank Darabont", "Türkçe Altyazı"],
+  [27, "Hayat Güzeldir", "La vita è bella", 1997, "116 dk", 8.6, "İtalya", ["Komedi", "Dram", "Romantik"], "Roberto Benigni", "Türkçe Altyazı"],
+  [28, "Terminatör 2: Kıyamet Günü", "Terminator 2: Judgment Day", 1991, "137 dk", 8.6, "ABD", ["Aksiyon", "Bilim Kurgu"], "James Cameron", "Türkçe Altyazı"],
+  [29, "Yıldız Savaşları: Yeni Bir Umut", "Star Wars: Episode IV - A New Hope", 1977, "121 dk", 8.6, "ABD", ["Aksiyon", "Macera", "Fantastik"], "George Lucas", "Türkçe Altyazı"],
+  [30, "Geleceğe Dönüş", "Back to the Future", 1985, "116 dk", 8.5, "ABD", ["Macera", "Komedi", "Bilim Kurgu"], "Robert Zemeckis", "Türkçe Altyazı"],
   [31, "Ruhların Kaçışı", "Sen to Chihiro no kamikakushi", 2001, "125 dk", 8.6, "Japonya", ["Animasyon", "Macera", "Fantastik"], "Hayao Miyazaki", "Türkçe Altyazı"],
-  [32, "Piyanist", "The Pianist", 2002, "150 dk", 8.5, "Polonya", ["Biyografi", "Dram", "Savaş"], "Roman Polanski", "Türkçe Dublaj & Altyazı"],
-  [33, "Parazit", "Gisaengchung", 2019, "132 dk", 8.5, "Güney Kore", ["Dram", "Gerilim", "Komedi"], "Bong Joon Ho", "Türkçe Dublaj & Altyazı"],
+  [32, "Piyanist", "The Pianist", 2002, "150 dk", 8.5, "Polonya", ["Biyografi", "Dram", "Savaş"], "Roman Polanski", "Türkçe Altyazı"],
+  [33, "Parazit", "Gisaengchung", 2019, "132 dk", 8.5, "Güney Kore", ["Dram", "Gerilim", "Komedi"], "Bong Joon Ho", "Türkçe Altyazı"],
   [34, "Sapık", "Psycho", 1960, "109 dk", 8.5, "ABD", ["Korku", "Gerilim"], "Alfred Hitchcock", "Türkçe Altyazı"],
-  [35, "Gladyatör", "Gladiator", 2000, "155 dk", 8.5, "ABD", ["Aksiyon", "Macera", "Dram"], "Ridley Scott", "Türkçe Dublaj & Altyazı"],
-  [36, "Aslan Kral", "The Lion King", 1994, "88 dk", 8.5, "ABD", ["Animasyon", "Macera", "Dram"], "Roger Allers", "Türkçe Dublaj & Altyazı"],
-  [37, "Dune: Çöl Gezegeni Bölüm İki", "Dune: Part Two", 2024, "166 dk", 8.5, "ABD", ["Aksiyon", "Macera", "Bilim Kurgu", "Dram"], "Denis Villeneuve", "Türkçe Dublaj & Altyazı"],
-  [38, "Örümcek-Adam: Örümcek Evrenine Geçiş", "Spider-Man: Across the Spider-Verse", 2023, "140 dk", 8.5, "ABD", ["Animasyon", "Aksiyon", "Macera"], "Joaquim Dos Santos", "Türkçe Dublaj"],
-  [39, "Köstebek", "The Departed", 2006, "151 dk", 8.5, "ABD", ["Suç", "Dram", "Gerilim"], "Martin Scorsese", "Türkçe Dublaj & Altyazı"],
-  [40, "Whiplash", "Whiplash", 2014, "106 dk", 8.5, "ABD", ["Dram", "Müzik"], "Damien Chazelle", "Türkçe Dublaj & Altyazı"],
-  [41, "Prestij", "The Prestige", 2006, "130 dk", 8.5, "ABD", ["Dram", "Gizem", "Bilim Kurgu"], "Christopher Nolan", "Türkçe Dublaj & Altyazı"],
-  [42, "Geçmişin Gölgesinde", "American History X", 1998, "119 dk", 8.5, "ABD", ["Suç", "Dram"], "Tony Kaye", "Türkçe Dublaj & Altyazı"],
-  [43, "Sevginin Gücü", "Léon: The Professional", 1994, "110 dk", 8.5, "Fransa", ["Aksiyon", "Suç", "Dram"], "Luc Besson", "Türkçe Dublaj & Altyazı"],
+  [35, "Gladyatör", "Gladiator", 2000, "155 dk", 8.5, "ABD", ["Aksiyon", "Macera", "Dram"], "Ridley Scott", "Türkçe Altyazı"],
+  [36, "Aslan Kral", "The Lion King", 1994, "88 dk", 8.5, "ABD", ["Animasyon", "Macera", "Dram"], "Roger Allers", "Türkçe Altyazı"],
+  [37, "Dune: Çöl Gezegeni Bölüm İki", "Dune: Part Two", 2024, "166 dk", 8.5, "ABD", ["Aksiyon", "Macera", "Bilim Kurgu", "Dram"], "Denis Villeneuve", "Türkçe Altyazı"],
+  [38, "Örümcek-Adam: Örümcek Evrenine Geçiş", "Spider-Man: Across the Spider-Verse", 2023, "140 dk", 8.5, "ABD", ["Animasyon", "Aksiyon", "Macera"], "Joaquim Dos Santos", "Türkçe Altyazı"],
+  [39, "Köstebek", "The Departed", 2006, "151 dk", 8.5, "ABD", ["Suç", "Dram", "Gerilim"], "Martin Scorsese", "Türkçe Altyazı"],
+  [40, "Whiplash", "Whiplash", 2014, "106 dk", 8.5, "ABD", ["Dram", "Müzik"], "Damien Chazelle", "Türkçe Altyazı"],
+  [41, "Prestij", "The Prestige", 2006, "130 dk", 8.5, "ABD", ["Dram", "Gizem", "Bilim Kurgu"], "Christopher Nolan", "Türkçe Altyazı"],
+  [42, "Geçmişin Gölgesinde", "American History X", 1998, "119 dk", 8.5, "ABD", ["Suç", "Dram"], "Tony Kaye", "Türkçe Altyazı"],
+  [43, "Sevginin Gücü", "Léon: The Professional", 1994, "110 dk", 8.5, "Fransa", ["Aksiyon", "Suç", "Dram"], "Luc Besson", "Türkçe Altyazı"],
   [44, "Harakiri", "Seppuku", 1962, "133 dk", 8.6, "Japonya", ["Aksiyon", "Dram", "Gizem"], "Masaki Kobayashi", "Türkçe Altyazı"],
-  [45, "Olağan Şüpheliler", "The Usual Suspects", 1995, "106 dk", 8.5, "ABD", ["Suç", "Dram", "Gizem"], "Bryan Singer", "Türkçe Dublaj & Altyazı"],
+  [45, "Olağan Şüpheliler", "The Usual Suspects", 1995, "106 dk", 8.5, "ABD", ["Suç", "Dram", "Gizem"], "Bryan Singer", "Türkçe Altyazı"],
   [46, "Kazablanka", "Casablanca", 1942, "102 dk", 8.5, "ABD", ["Dram", "Romantik", "Savaş"], "Michael Curtiz", "Türkçe Altyazı"],
-  [47, "Can Dostum", "The Intouchables", 2011, "112 dk", 8.5, "Fransa", ["Biyografi", "Komedi", "Dram"], "Olivier Nakache", "Türkçe Dublaj & Altyazı"],
+  [47, "Can Dostum", "The Intouchables", 2011, "112 dk", 8.5, "Fransa", ["Biyografi", "Komedi", "Dram"], "Olivier Nakache", "Türkçe Altyazı"],
   [48, "Modern Zamanlar", "Modern Times", 1936, "87 dk", 8.5, "ABD", ["Komedi", "Dram"], "Charles Chaplin", "Türkçe Altyazı"],
   [49, "Ateşböceklerinin Mezarı", "Hotaru no haka", 1988, "89 dk", 8.5, "Japonya", ["Animasyon", "Dram", "Savaş"], "Isao Takahata", "Türkçe Altyazı"],
   [50, "Bir Zamanlar Batıda", "C'era una volta il West", 1968, "166 dk", 8.5, "İtalya", ["Western"], "Sergio Leone", "Türkçe Altyazı"],
   [51, "Arka Pencere", "Rear Window", 1954, "112 dk", 8.5, "ABD", ["Gizem", "Gerilim"], "Alfred Hitchcock", "Türkçe Altyazı"],
-  [52, "Yaratık", "Alien", 1979, "117 dk", 8.5, "ABD", ["Korku", "Bilim Kurgu"], "Ridley Scott", "Türkçe Dublaj & Altyazı"],
+  [52, "Yaratık", "Alien", 1979, "117 dk", 8.5, "ABD", ["Korku", "Bilim Kurgu"], "Ridley Scott", "Türkçe Altyazı"],
   [53, "Şehir Işıkları", "City Lights", 1931, "87 dk", 8.5, "ABD", ["Komedi", "Dram", "Romantik"], "Charles Chaplin", "Türkçe Altyazı"],
   [54, "Cennet Sineması", "Nuovo Cinema Paradiso", 1988, "155 dk", 8.5, "İtalya", ["Dram", "Romantik"], "Giuseppe Tornatore", "Türkçe Altyazı"],
-  [55, "Kıyamet", "Apocalypse Now", 1979, "147 dk", 8.4, "ABD", ["Dram", "Gizem", "Savaş"], "Francis Ford Coppola", "Türkçe Dublaj & Altyazı"],
-  [56, "Akıl Defteri", "Memento", 2000, "113 dk", 8.4, "ABD", ["Gizem", "Gerilim"], "Christopher Nolan", "Türkçe Dublaj & Altyazı"],
-  [57, "Kutsal Hazine Avcıları", "Raiders of the Lost Ark", 1981, "115 dk", 8.4, "ABD", ["Aksiyon", "Macera"], "Steven Spielberg", "Türkçe Dublaj & Altyazı"],
-  [58, "Zincirsiz", "Django Unchained", 2012, "165 dk", 8.5, "ABD", ["Dram", "Western"], "Quentin Tarantino", "Türkçe Dublaj & Altyazı"],
-  [59, "VOL-İ", "WALL·E", 2008, "98 dk", 8.4, "ABD", ["Animasyon", "Macera", "Bilim Kurgu"], "Andrew Stanton", "Türkçe Dublaj & Altyazı"],
+  [55, "Kıyamet", "Apocalypse Now", 1979, "147 dk", 8.4, "ABD", ["Dram", "Gizem", "Savaş"], "Francis Ford Coppola", "Türkçe Altyazı"],
+  [56, "Akıl Defteri", "Memento", 2000, "113 dk", 8.4, "ABD", ["Gizem", "Gerilim"], "Christopher Nolan", "Türkçe Altyazı"],
+  [57, "Kutsal Hazine Avcıları", "Raiders of the Lost Ark", 1981, "115 dk", 8.4, "ABD", ["Aksiyon", "Macera"], "Steven Spielberg", "Türkçe Altyazı"],
+  [58, "Zincirsiz", "Django Unchained", 2012, "165 dk", 8.5, "ABD", ["Dram", "Western"], "Quentin Tarantino", "Türkçe Altyazı"],
+  [59, "VOL-İ", "WALL·E", 2008, "98 dk", 8.4, "ABD", ["Animasyon", "Macera", "Bilim Kurgu"], "Andrew Stanton", "Türkçe Altyazı"],
   [60, "Başkalarının Hayatı", "Das Leben der Anderen", 2006, "137 dk", 8.4, "Almanya", ["Dram", "Gizem", "Gerilim"], "Florian Henckel", "Türkçe Altyazı"],
   [61, "Sunset Bulvarı", "Sunset Blvd.", 1950, "110 dk", 8.4, "ABD", ["Dram", "Kara Film"], "Billy Wilder", "Türkçe Altyazı"],
   [62, "Zafer Yolları", "Paths of Glory", 1957, "88 dk", 8.4, "ABD", ["Dram", "Savaş"], "Stanley Kubrick", "Türkçe Altyazı"],
-  [63, "Yenilmezler: Sonsuzluk Savaşı", "Avengers: Infinity War", 2018, "149 dk", 8.4, "ABD", ["Aksiyon", "Macera", "Bilim Kurgu"], "Anthony & Joe Russo", "Türkçe Dublaj & Altyazı"],
-  [64, "Örümcek-Adam: Örümcek Evreninde", "Spider-Man: Into the Spider-Verse", 2018, "117 dk", 8.4, "ABD", ["Animasyon", "Aksiyon", "Macera"], "Bob Persichetti", "Türkçe Dublaj & Altyazı"],
+  [63, "Yenilmezler: Sonsuzluk Savaşı", "Avengers: Infinity War", 2018, "149 dk", 8.4, "ABD", ["Aksiyon", "Macera", "Bilim Kurgu"], "Anthony & Joe Russo", "Türkçe Altyazı"],
+  [64, "Örümcek-Adam: Örümcek Evreninde", "Spider-Man: Into the Spider-Verse", 2018, "117 dk", 8.4, "ABD", ["Animasyon", "Aksiyon", "Macera"], "Bob Persichetti", "Türkçe Altyazı"],
   [65, "Tanık", "Witness for the Prosecution", 1957, "116 dk", 8.4, "ABD", ["Suç", "Dram", "Gizem"], "Billy Wilder", "Türkçe Altyazı"],
-  [66, "Cinnet", "The Shining", 1980, "146 dk", 8.4, "ABD", ["Dram", "Korku"], "Stanley Kubrick", "Türkçe Dublaj & Altyazı"],
+  [66, "Cinnet", "The Shining", 1980, "146 dk", 8.4, "ABD", ["Dram", "Korku"], "Stanley Kubrick", "Türkçe Altyazı"],
   [67, "Büyük Diktatör", "The Great Dictator", 1940, "125 dk", 8.4, "ABD", ["Komedi", "Dram", "Savaş"], "Charles Chaplin", "Türkçe Altyazı"],
-  [68, "Yaratık 2", "Aliens", 1986, "137 dk", 8.4, "ABD", ["Aksiyon", "Macera", "Bilim Kurgu"], "James Cameron", "Türkçe Dublaj & Altyazı"],
-  [69, "Soysuzlar Çetesi", "Inglourious Basterds", 2009, "153 dk", 8.4, "ABD", ["Macera", "Dram", "Savaş"], "Quentin Tarantino", "Türkçe Dublaj & Altyazı"],
-  [70, "Kara Şövalye Yükseliyor", "The Dark Knight Rises", 2012, "164 dk", 8.4, "ABD", ["Aksiyon", "Dram", "Gerilim"], "Christopher Nolan", "Türkçe Dublaj & Altyazı"],
-  [71, "Amerikan Güzeli", "American Beauty", 1999, "122 dk", 8.3, "ABD", ["Dram"], "Sam Mendes", "Türkçe Dublaj & Altyazı"],
+  [68, "Yaratık 2", "Aliens", 1986, "137 dk", 8.4, "ABD", ["Aksiyon", "Macera", "Bilim Kurgu"], "James Cameron", "Türkçe Altyazı"],
+  [69, "Soysuzlar Çetesi", "Inglourious Basterds", 2009, "153 dk", 8.4, "ABD", ["Macera", "Dram", "Savaş"], "Quentin Tarantino", "Türkçe Altyazı"],
+  [70, "Kara Şövalye Yükseliyor", "The Dark Knight Rises", 2012, "164 dk", 8.4, "ABD", ["Aksiyon", "Dram", "Gerilim"], "Christopher Nolan", "Türkçe Altyazı"],
+  [71, "Amerikan Güzeli", "American Beauty", 1999, "122 dk", 8.3, "ABD", ["Dram"], "Sam Mendes", "Türkçe Altyazı"],
   [72, "İhtiyar Delikanlı", "Oldeuboi", 2003, "120 dk", 8.3, "Güney Kore", ["Aksiyon", "Dram", "Gizem"], "Park Chan-wook", "Türkçe Altyazı"],
-  [73, "Coco", "Coco", 2017, "105 dk", 8.4, "ABD", ["Animasyon", "Macera", "Komedi"], "Lee Unkrich", "Türkçe Dublaj & Altyazı"],
-  [74, "Amadeus", "Amadeus", 1984, "160 dk", 8.4, "ABD", ["Biyografi", "Dram", "Müzik"], "Milos Forman", "Türkçe Dublaj & Altyazı"],
-  [75, "Oyuncak Hikayesi", "Toy Story", 1995, "81 dk", 8.3, "ABD", ["Animasyon", "Macera", "Komedi"], "John Lasseter", "Türkçe Dublaj & Altyazı"],
+  [73, "Coco", "Coco", 2017, "105 dk", 8.4, "ABD", ["Animasyon", "Macera", "Komedi"], "Lee Unkrich", "Türkçe Altyazı"],
+  [74, "Amadeus", "Amadeus", 1984, "160 dk", 8.4, "ABD", ["Biyografi", "Dram", "Müzik"], "Milos Forman", "Türkçe Altyazı"],
+  [75, "Oyuncak Hikayesi", "Toy Story", 1995, "81 dk", 8.3, "ABD", ["Animasyon", "Macera", "Komedi"], "John Lasseter", "Türkçe Altyazı"],
   [76, "Denizaltı", "Das Boot", 1981, "149 dk", 8.4, "Almanya", ["Dram", "Savaş"], "Wolfgang Petersen", "Türkçe Altyazı"],
-  [77, "Cesur Yürek", "Braveheart", 1995, "178 dk", 8.3, "ABD", ["Biyografi", "Dram", "Tarih"], "Mel Gibson", "Türkçe Dublaj & Altyazı"],
-  [78, "Yenilmezler: Endgame", "Avengers: Endgame", 2019, "181 dk", 8.4, "ABD", ["Aksiyon", "Macera", "Dram"], "Anthony & Joe Russo", "Türkçe Dublaj & Altyazı"],
-  [79, "Joker", "Joker", 2019, "122 dk", 8.4, "ABD", ["Suç", "Dram", "Gerilim"], "Todd Phillips", "Türkçe Dublaj & Altyazı"],
+  [77, "Cesur Yürek", "Braveheart", 1995, "178 dk", 8.3, "ABD", ["Biyografi", "Dram", "Tarih"], "Mel Gibson", "Türkçe Altyazı"],
+  [78, "Yenilmezler: Endgame", "Avengers: Endgame", 2019, "181 dk", 8.4, "ABD", ["Aksiyon", "Macera", "Dram"], "Anthony & Joe Russo", "Türkçe Altyazı"],
+  [79, "Joker", "Joker", 2019, "122 dk", 8.4, "ABD", ["Suç", "Dram", "Gerilim"], "Todd Phillips", "Türkçe Altyazı"],
   [80, "Prenses Mononoke", "Mononoke-hime", 1997, "134 dk", 8.3, "Japonya", ["Animasyon", "Aksiyon", "Macera"], "Hayao Miyazaki", "Türkçe Altyazı"],
-  [81, "Can Dostum (Good Will Hunting)", "Good Will Hunting", 1997, "126 dk", 8.3, "ABD", ["Dram", "Romantik"], "Gus Van Sant", "Türkçe Dublaj & Altyazı"],
+  [81, "Can Dostum (Good Will Hunting)", "Good Will Hunting", 1997, "126 dk", 8.3, "ABD", ["Dram", "Romantik"], "Gus Van Sant", "Türkçe Altyazı"],
   [82, "Senin Adın", "Kimi no na wa.", 2016, "106 dk", 8.4, "Japonya", ["Animasyon", "Dram", "Fantastik"], "Makoto Shinkai", "Türkçe Altyazı"],
   [83, "Bir Zamanlar Amerika'da", "Once Upon a Time in America", 1984, "229 dk", 8.3, "ABD", ["Suç", "Dram"], "Sergio Leone", "Türkçe Altyazı"],
   [84, "3 Idiots", "3 Idiots", 2009, "170 dk", 8.4, "Hindistan", ["Komedi", "Dram"], "Rajkumar Hirani", "Türkçe Altyazı"],
   [85, "Yağmur Altında", "Singin' in the Rain", 1952, "103 dk", 8.3, "ABD", ["Komedi", "Müzik", "Romantik"], "Stanley Donen", "Türkçe Altyazı"],
   [86, "Yüksek ve Alçak", "Tengoku to jigoku", 1963, "143 dk", 8.4, "Japonya", ["Suç", "Dram", "Gizem"], "Akira Kurosawa", "Türkçe Altyazı"],
-  [87, "Kapan", "Requiem for a Dream", 2000, "102 dk", 8.3, "ABD", ["Dram"], "Darren Aronofsky", "Türkçe Dublaj & Altyazı"],
-  [88, "Oyuncak Hikayesi 3", "Toy Story 3", 2010, "103 dk", 8.3, "ABD", ["Animasyon", "Macera", "Komedi"], "Lee Unkrich", "Türkçe Dublaj & Altyazı"],
+  [87, "Kapan", "Requiem for a Dream", 2000, "102 dk", 8.3, "ABD", ["Dram"], "Darren Aronofsky", "Türkçe Altyazı"],
+  [88, "Oyuncak Hikayesi 3", "Toy Story 3", 2010, "103 dk", 8.3, "ABD", ["Animasyon", "Macera", "Komedi"], "Lee Unkrich", "Türkçe Altyazı"],
   [89, "Kapernaum", "Capharnaüm", 2018, "126 dk", 8.4, "Lübnan", ["Dram"], "Nadine Labaki", "Türkçe Altyazı"],
   [90, "Gel ve Gör", "Idi i smotri", 1985, "142 dk", 8.4, "SSCB", ["Dram", "Gerilim", "Savaş"], "Elem Klimov", "Türkçe Altyazı"],
-  [91, "Sil Baştan", "Eternal Sunshine of the Spotless Mind", 2004, "108 dk", 8.3, "ABD", ["Dram", "Romantik", "Bilim Kurgu"], "Michel Gondry", "Türkçe Dublaj & Altyazı"],
+  [91, "Sil Baştan", "Eternal Sunshine of the Spotless Mind", 2004, "108 dk", 8.3, "ABD", ["Dram", "Romantik", "Bilim Kurgu"], "Michel Gondry", "Türkçe Altyazı"],
   [92, "2001: Bir Uzay Destanı", "2001: A Space Odyssey", 1968, "149 dk", 8.3, "Birleşik Krallık", ["Macera", "Bilim Kurgu"], "Stanley Kubrick", "Türkçe Altyazı"],
   [93, "Av", "Jagten", 2012, "115 dk", 8.3, "Danimarka", ["Dram"], "Thomas Vinterberg", "Türkçe Altyazı"],
-  [94, "Rezervuar Köpekleri", "Reservoir Dogs", 1992, "99 dk", 8.3, "ABD", ["Suç", "Gerilim"], "Quentin Tarantino", "Türkçe Dublaj & Altyazı"],
+  [94, "Rezervuar Köpekleri", "Reservoir Dogs", 1992, "99 dk", 8.3, "ABD", ["Suç", "Gerilim"], "Quentin Tarantino", "Türkçe Altyazı"],
   [95, "İkiz Tepe / Ölümsüz Aşk (Vertigo)", "Vertigo", 1958, "128 dk", 8.3, "ABD", ["Gizem", "Romantik", "Gerilim"], "Alfred Hitchcock", "Türkçe Altyazı"],
   [96, "Arabistanlı Lawrence", "Lawrence of Arabia", 1962, "218 dk", 8.3, "Birleşik Krallık", ["Macera", "Biyografi", "Dram"], "David Lean", "Türkçe Altyazı"],
   [97, "Yurttaş Kane", "Citizen Kane", 1941, "119 dk", 8.3, "ABD", ["Dram", "Gizem"], "Orson Welles", "Türkçe Altyazı"],
   [98, "M - Bir Şehir Katilini Arıyor", "M - Eine Stadt sucht einen Mörder", 1931, "117 dk", 8.3, "Almanya", ["Suç", "Gizem", "Gerilim"], "Fritz Lang", "Türkçe Altyazı"],
-  [99, "Yıldız Savaşları: Jedi'ın Dönüşü", "Star Wars: Episode VI - Return of the Jedi", 1983, "131 dk", 8.3, "ABD", ["Aksiyon", "Macera", "Fantastik"], "Richard Marquand", "Türkçe Dublaj & Altyazı"],
+  [99, "Yıldız Savaşları: Jedi'ın Dönüşü", "Star Wars: Episode VI - Return of the Jedi", 1983, "131 dk", 8.3, "ABD", ["Aksiyon", "Macera", "Fantastik"], "Richard Marquand", "Türkçe Altyazı"],
   [100, "Gizli Teşkilat", "North by Northwest", 1959, "136 dk", 8.3, "ABD", ["Aksiyon", "Macera", "Gizem"], "Alfred Hitchcock", "Türkçe Altyazı"]
 ];
 
@@ -813,12 +813,8 @@ function toggleWatchlist(id) {
 
 // Film Kartı HTML Şablonu (Tüm kapaklarda standart düzen: sol üst IMDb, sağ üst dil, sol alt 1080p/720p, sağ alt yıl)
 function renderMovieCard(movie) {
-  const isDub = movie.lang.includes("Dublaj");
-  const isSub = movie.lang.includes("Altyazı");
-  let langText = "YERLİ";
-  if (isDub && isSub) langText = "DUAL";
-  else if (isDub) langText = "DUBLAJ";
-  else if (isSub) langText = "ALTYAZI";
+  const isYerli = (movie.lang || '').includes("Yerli");
+  const langText = isYerli ? "YERLİ" : "ALTYAZI";
 
   const qualityLabel = (movie.quality || '1080p').replace(/\s*(Full\s*HD|FHD|HD|SD)/gi, '').trim();
   const movieUrl = getMovieUrl(movie);
@@ -1088,8 +1084,6 @@ function openMovieFormModal(movie = null) {
             <div class="filter-group">
               <label>Dil Seçeneği</label>
               <select id="adm_lang" class="form-select">
-                <option value="Türkçe Dublaj & Altyazı">Türkçe Dublaj & Altyazı</option>
-                <option value="Türkçe Dublaj">Türkçe Dublaj</option>
                 <option value="Türkçe Altyazı">Türkçe Altyazılı</option>
                 <option value="Yerli Yapım">Yerli Film (Orijinal Türkçe)</option>
               </select>
@@ -1111,8 +1105,8 @@ function openMovieFormModal(movie = null) {
               <textarea id="adm_summary" class="form-input" style="min-height:80px" placeholder="Film konusu..."></textarea>
             </div>
             <div style="border-top:1px solid var(--line);padding-top:14px;margin-top:8px">
-              <div style="background:var(--input-bg);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px">
-                <div style="font-size:12.5px;font-weight:800;color:var(--tx);margin-bottom:8px">💬 Türkçe Altyazı Embed</div>
+              <div style="background:var(--input-bg);border:1px solid var(--line);border-radius:10px;padding:12px">
+                <div style="font-size:12.5px;font-weight:800;color:var(--tx);margin-bottom:8px">💬 Film Embed Kodu (Altyazı / Yerli)</div>
                 <div style="display:grid;grid-template-columns:1fr 100px auto;gap:8px;align-items:end;margin-bottom:8px">
                   <div class="filter-group" style="margin-bottom:0">
                     <label>Player</label>
@@ -1129,28 +1123,7 @@ function openMovieFormModal(movie = null) {
                   <label for="adm_sub_file" class="btn g" style="padding:8px 10px;font-size:11.5px;cursor:pointer;margin:0">📁 Dosya</label>
                   <input type="file" id="adm_sub_file" accept=".txt,.html,.htm" style="display:none" onchange="readEmbedFileInto(this, 'adm_sub_embed')">
                 </div>
-                <textarea id="adm_sub_embed" class="form-input" style="min-height:60px;font-family:monospace;font-size:12px" placeholder='<iframe src="https://..."></iframe> veya https://... (Altyazı)'></textarea>
-              </div>
-
-              <div style="background:var(--input-bg);border:1px solid var(--line);border-radius:10px;padding:12px">
-                <div style="font-size:12.5px;font-weight:800;color:var(--tx);margin-bottom:8px">🎙️ Türkçe Dublaj Embed</div>
-                <div style="display:grid;grid-template-columns:1fr 100px auto;gap:8px;align-items:end;margin-bottom:8px">
-                  <div class="filter-group" style="margin-bottom:0">
-                    <label>Player</label>
-                    <input type="text" id="adm_dub_player" class="form-input" value="VidMoly" placeholder="VidMoly">
-                  </div>
-                  <div class="filter-group" style="margin-bottom:0">
-                    <label>Kalite</label>
-                    <select id="adm_dub_res" class="form-select">
-                      <option value="1080p">1080p</option>
-                      <option value="720p">720p</option>
-                      <option value="480p">480p</option>
-                    </select>
-                  </div>
-                  <label for="adm_dub_file" class="btn g" style="padding:8px 10px;font-size:11.5px;cursor:pointer;margin:0">📁 Dosya</label>
-                  <input type="file" id="adm_dub_file" accept=".txt,.html,.htm" style="display:none" onchange="readEmbedFileInto(this, 'adm_dub_embed')">
-                </div>
-                <textarea id="adm_dub_embed" class="form-input" style="min-height:60px;font-family:monospace;font-size:12px" placeholder='<iframe src="https://..."></iframe> veya https://... (Dublaj)'></textarea>
+                <textarea id="adm_sub_embed" class="form-input" style="min-height:68px;font-family:monospace;font-size:12px" placeholder='<iframe src="https://..."></iframe> veya https://...'></textarea>
               </div>
             </div>
             <div style="display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap">
@@ -1181,14 +1154,10 @@ function openMovieFormModal(movie = null) {
     document.getElementById('adm_poster').value = movie.poster;
     document.getElementById('adm_summary').value = movie.summary;
     const allEmbeds = (movie.sources || []).filter(s => s && s.embed);
-    const subEmbed = allEmbeds.find(s => s.lang === 'altyazi') || allEmbeds.find(s => s.lang === 'all' || !s.lang);
-    const dubEmbed = allEmbeds.find(s => s.lang === 'dublaj');
+    const subEmbed = allEmbeds.find(s => s.lang === 'altyazi' || s.lang === 'yerli' || s.lang === 'all' || !s.lang) || allEmbeds[0];
     document.getElementById('adm_sub_player').value = subEmbed ? (subEmbed.name || 'VidMoly') : 'VidMoly';
     document.getElementById('adm_sub_res').value = subEmbed ? (subEmbed.res || '1080p') : '1080p';
     document.getElementById('adm_sub_embed').value = subEmbed ? subEmbed.embed : '';
-    document.getElementById('adm_dub_player').value = dubEmbed ? (dubEmbed.name || 'VidMoly') : 'VidMoly';
-    document.getElementById('adm_dub_res').value = dubEmbed ? (dubEmbed.res || '1080p') : '1080p';
-    document.getElementById('adm_dub_embed').value = dubEmbed ? dubEmbed.embed : '';
     const embBtn = document.getElementById('adm_manage_embeds_btn');
     if (embBtn) {
       embBtn.style.display = 'inline-flex';
@@ -1202,7 +1171,6 @@ function openMovieFormModal(movie = null) {
     document.getElementById('admMovieForm').reset();
     document.getElementById('adm_movie_id').value = '';
     document.getElementById('adm_sub_player').value = 'VidMoly';
-    document.getElementById('adm_dub_player').value = 'VidMoly';
     document.getElementById('adm_poster').value = "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?auto=format&fit=crop&w=600&q=80";
     const embBtn = document.getElementById('adm_manage_embeds_btn');
     if (embBtn) embBtn.style.display = 'none';
@@ -1234,15 +1202,13 @@ async function saveMovieFormSubmit(e) {
   const subName = (document.getElementById('adm_sub_player')?.value || '').trim() || 'VidMoly';
   const subRes = document.getElementById('adm_sub_res')?.value || '1080p';
   const subEmbed = (document.getElementById('adm_sub_embed')?.value || '').trim();
-  const dubName = (document.getElementById('adm_dub_player')?.value || '').trim() || 'VidMoly';
-  const dubRes = document.getElementById('adm_dub_res')?.value || '1080p';
-  const dubEmbed = (document.getElementById('adm_dub_embed')?.value || '').trim();
+  const targetLangKey = (lang || '').includes('Yerli') ? 'yerli' : 'altyazi';
 
   function applyLangEmbed(sourcesList, langKey, name, res, embed) {
     const arr = Array.isArray(sourcesList) ? [...sourcesList] : [];
-    const matchIdx = arr.findIndex(s => s && s.embed && (s.lang === langKey || (langKey === 'altyazi' && (s.lang === 'all' || !s.lang))));
+    const matchIdx = arr.findIndex(s => s && s.embed && (s.lang === langKey || s.lang === 'all' || !s.lang));
     if (embed) {
-      const entry = { id: matchIdx !== -1 ? (arr[matchIdx].id || Date.now()) : Date.now() + (langKey === 'dublaj' ? 1 : 0), name, res, lang: langKey, embed };
+      const entry = { id: matchIdx !== -1 ? (arr[matchIdx].id || Date.now()) : Date.now(), name, res, lang: langKey, embed };
       if (matchIdx !== -1) arr[matchIdx] = entry;
       else arr.unshift(entry);
     } else if (matchIdx !== -1 && arr[matchIdx].lang === langKey) {
@@ -1256,8 +1222,7 @@ async function saveMovieFormSubmit(e) {
     const idx = MOVIES.findIndex(m => m.id === id);
     if (idx !== -1) {
       let existingSources = Array.isArray(MOVIES[idx].sources) ? [...MOVIES[idx].sources] : [];
-      existingSources = applyLangEmbed(existingSources, 'altyazi', subName, subRes, subEmbed);
-      existingSources = applyLangEmbed(existingSources, 'dublaj', dubName, dubRes, dubEmbed);
+      existingSources = applyLangEmbed(existingSources, targetLangKey, subName, subRes, subEmbed);
       MOVIES[idx] = {
         ...MOVIES[idx],
         slug: slugify(origTitle || title),
@@ -1270,8 +1235,7 @@ async function saveMovieFormSubmit(e) {
   } else {
     const newId = Date.now();
     let defaultSources = [];
-    defaultSources = applyLangEmbed(defaultSources, 'altyazi', subName, subRes, subEmbed);
-    defaultSources = applyLangEmbed(defaultSources, 'dublaj', dubName, dubRes, dubEmbed);
+    defaultSources = applyLangEmbed(defaultSources, targetLangKey, subName, subRes, subEmbed);
     const newMovie = {
       id: newId,
       slug: slugify(origTitle || title),
@@ -1413,7 +1377,7 @@ function renderExistingPlayersInModal(movie) {
         <div>
           <b>${escapeHtmlStr(s.name)}</b>
           <span class="badge gold" style="margin-left:6px;font-size:10.5px">${escapeHtmlStr(s.res || '1080p')}</span>
-          <span style="color:var(--mut);font-size:11px;margin-left:6px">${s.lang === 'dublaj' ? 'Dublaj' : s.lang === 'altyazi' ? 'Altyazı' : s.lang === 'yerli' ? 'Yerli' : 'Tüm Diller'}</span>
+          <span style="color:var(--mut);font-size:11px;margin-left:6px">${s.lang === 'yerli' ? 'Yerli' : s.lang === 'altyazi' ? 'Altyazı' : 'Tüm Diller'}</span>
         </div>
         <div style="font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;font-family:monospace">${escapeHtmlStr(preview)}</div>
       </div>
@@ -1525,7 +1489,6 @@ function openAddPlayerModal(movieId, defaultLang = 'altyazi', onSaved = null) {
                 <label>Dil</label>
                 <select id="ply_lang" class="form-select">
                   <option value="altyazi">Altyazı</option>
-                  <option value="dublaj">Dublaj</option>
                   <option value="yerli">Yerli</option>
                   <option value="all">Tümü</option>
                 </select>
