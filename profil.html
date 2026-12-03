@@ -123,7 +123,7 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="public/js/app.js?v=25"></script>
+  <script src="public/js/app.js?v=26"></script>
   <script>
     function applyProfileUserUI(user) {
       if (user && user.isLoggedIn) {
@@ -131,7 +131,7 @@
         document.getElementById('userProfileEmail').textContent = user.email;
 
         if (user.role === 'admin' || isAdmin()) {
-          document.getElementById('userProfileBadge').textContent = 'SİTE YÖNETİCİSİ (ADMİN)';
+          document.getElementById('userProfileBadge').textContent = '🛡️ SİTE YÖNETİCİSİ (ADMİN)';
           document.getElementById('userProfileBadge').style.background = 'var(--ac)';
           document.getElementById('btnProfileAddMovie').style.display = 'inline-flex';
           document.getElementById('adminManagementSection').style.display = 'block';
