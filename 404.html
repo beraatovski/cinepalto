@@ -8,7 +8,7 @@
   <script>
     (function () {
       var path = window.location.pathname || '';
-      var target = path.indexOf('/izle/') !== -1 ? '/izle.html?v=30' : '/film.html?v=30';
+      var target = path.indexOf('/izle/') !== -1 ? '/izle.html?v=31' : '/film.html?v=31';
       fetch(target, { cache: 'no-store' })
         .then(function (r) { return r.text(); })
         .then(function (html) {
