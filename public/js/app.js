@@ -1107,7 +1107,7 @@ function openMovieFormModal(movie = null) {
             <div style="border-top:1px solid var(--line);padding-top:14px;margin-top:8px">
               <div style="background:var(--input-bg);border:1px solid var(--line);border-radius:10px;padding:12px">
                 <div style="font-size:12.5px;font-weight:800;color:var(--tx);margin-bottom:8px">💬 Film Embed Kodu (Altyazı / Yerli)</div>
-                <div style="display:grid;grid-template-columns:1fr 100px auto;gap:8px;align-items:end;margin-bottom:8px">
+                <div style="display:grid;grid-template-columns:1fr 120px;gap:8px;align-items:end;margin-bottom:8px">
                   <div class="filter-group" style="margin-bottom:0">
                     <label>Player</label>
                     <input type="text" id="adm_sub_player" class="form-input" value="VidMoly" placeholder="VidMoly">
@@ -1120,10 +1120,8 @@ function openMovieFormModal(movie = null) {
                       <option value="480p">480p</option>
                     </select>
                   </div>
-                  <label for="adm_sub_file" class="btn g" style="padding:8px 10px;font-size:11.5px;cursor:pointer;margin:0">📁 Dosya</label>
-                  <input type="file" id="adm_sub_file" accept=".txt,.html,.htm" style="display:none" onchange="readEmbedFileInto(this, 'adm_sub_embed')">
                 </div>
-                <textarea id="adm_sub_embed" class="form-input" style="min-height:68px;font-family:monospace;font-size:12px" placeholder='<iframe src="https://..."></iframe> veya https://...'></textarea>
+                <textarea id="adm_sub_embed" class="form-input" style="min-height:68px;font-family:monospace;font-size:12px" placeholder='https://... veya <iframe src="https://..."></iframe>'></textarea>
               </div>
             </div>
             <div style="display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap">
@@ -1272,18 +1270,6 @@ function escapeHtmlStr(str) {
   return String(str || '').replace(/[&<>"']/g, (ch) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[ch]));
-}
-
-function readEmbedFileInto(fileInput, targetTextareaId) {
-  const file = fileInput && fileInput.files && fileInput.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    const target = document.getElementById(targetTextareaId);
-    if (target) target.value = String(reader.result || '').trim();
-    showToast(`"${file.name}" dosyası yüklendi.`, 'info');
-  };
-  reader.readAsText(file);
 }
 
 function parseEmbedSource(rawInput) {
@@ -1500,12 +1486,8 @@ function openAddPlayerModal(movieId, defaultLang = 'altyazi', onSaved = null) {
             </div>
 
             <div class="filter-group" style="margin-bottom:10px">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-                <label style="margin-bottom:0">Embed Kodu veya Video URL</label>
-                <label for="ply_file_input" class="btn g" style="padding:4px 10px;font-size:11.5px;cursor:pointer;margin:0">📁 Dosyadan Yükle</label>
-                <input type="file" id="ply_file_input" accept=".txt,.html,.htm" style="display:none" onchange="readEmbedFileInto(this, 'ply_embed')">
-              </div>
-              <textarea id="ply_embed" class="form-input" required style="min-height:92px;font-family:monospace;font-size:12px" placeholder='<iframe src="https://..." allowfullscreen></iframe> veya https://...'></textarea>
+              <label>Embed Linki veya Kodu</label>
+              <textarea id="ply_embed" class="form-input" required style="min-height:92px;font-family:monospace;font-size:12px" placeholder='https://... veya <iframe src="https://..." allowfullscreen></iframe>'></textarea>
             </div>
 
             <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px">
