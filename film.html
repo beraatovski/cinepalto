@@ -418,7 +418,8 @@
     <section>
       <div class="sec-head">
         <h2>Başrol Oyuncuları</h2>
-        <div style="display:flex;align-items:center;gap:10px">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <button type="button" id="adminEditMovieBtn" class="btn g" style="display:none;padding:5px 12px;font-size:12px">✏️ Filmi & Embedi Düzenle</button>
           <button type="button" id="adminCastManageBtn" class="btn g" style="display:none;padding:5px 12px;font-size:12px">🎭 Oyuncuları Yönet</button>
           <a id="imdbExternalLink" href="https://www.imdb.com/" target="_blank" rel="noopener" class="view-all">IMDb Sayfası ↗</a>
         </div>
@@ -469,7 +470,7 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="public/js/app.js?v=23"></script>
+  <script src="public/js/app.js?v=24"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(window.location.search);
@@ -705,13 +706,16 @@
       renderDetailCast();
 
       const adminCastBtn = document.getElementById('adminCastManageBtn');
+      const adminEditBtn = document.getElementById('adminEditMovieBtn');
       function updateAdminCastBtn() {
-        if (!adminCastBtn) return;
-        if (isAdmin()) {
-          adminCastBtn.style.display = 'inline-flex';
+        const adm = isAdmin();
+        if (adminCastBtn) {
+          adminCastBtn.style.display = adm ? 'inline-flex' : 'none';
           adminCastBtn.onclick = () => openAdminCastModal(movie.id, renderDetailCast);
-        } else {
-          adminCastBtn.style.display = 'none';
+        }
+        if (adminEditBtn) {
+          adminEditBtn.style.display = adm ? 'inline-flex' : 'none';
+          adminEditBtn.onclick = () => openEditMovieModal(movie.id);
         }
       }
       updateAdminCastBtn();
