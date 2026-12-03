@@ -470,7 +470,7 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="public/js/app.js?v=26"></script>
+  <script src="public/js/app.js?v=27"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(window.location.search);
@@ -522,20 +522,14 @@
         <a href="filmler.html?genre=${encodeURIComponent(g)}" class="badge trans" style="margin-right:4px">${g}</a>
       `).join('');
 
-      // Dublaj & Altyazı İzleme Seçenekleri + Fragman + Listem
-      const isDub = movie.lang.includes("Dublaj");
-      const isSub = movie.lang.includes("Altyazı");
-      const isYerli = movie.lang.includes("Yerli");
+      // Altyazı / Yerli İzleme Seçenekleri + Fragman + Listem
+      const isYerli = (movie.lang || '').includes("Yerli");
 
       let watchBtnsHtml = '';
-      if (isDub) {
-        watchBtnsHtml += `<a href="${getWatchUrl(movie, 'dublaj')}" class="watch-btn-dub">🎙️ Türkçe Dublaj İzle</a>`;
-      }
-      if (isSub) {
+      if (isYerli) {
+        watchBtnsHtml += `<a href="${getWatchUrl(movie, 'yerli')}" class="watch-btn-dub">🇹🇷 Yerli Film İzle (${cleanQuality})</a>`;
+      } else {
         watchBtnsHtml += `<a href="${getWatchUrl(movie, 'altyazi')}" class="watch-btn-sub">💬 Türkçe Altyazılı İzle</a>`;
-      }
-      if (isYerli || (!isDub && !isSub)) {
-        watchBtnsHtml += `<a href="${getWatchUrl(movie, 'yerli')}" class="watch-btn-dub">▶ Hemen İzle (${cleanQuality})</a>`;
       }
       const trailerQuery = encodeURIComponent(`${movie.originalTitle || movie.title} ${movie.year} official trailer`);
       watchBtnsHtml += `<a href="https://www.youtube.com/results?search_query=${trailerQuery}" target="_blank" rel="noopener" class="trailer-btn">🎬 Fragman</a>`;
