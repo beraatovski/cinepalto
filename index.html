@@ -161,7 +161,7 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="public/js/app.js?v=30"></script>
+  <script src="public/js/app.js?v=31"></script>
   <script>
     let currentSlide = 0;
     const heroFeatured = MOVIES.filter(m => m.featured);
@@ -172,7 +172,7 @@
         <div class="hero-slide ${idx === 0 ? 'active' : ''}" style="background-image: url('${movie.banner}');" data-index="${idx}">
           <div class="hero-content">
             <div class="hero-badges">
-              <span class="badge gold">⭐ IMDb ${Number(movie.imdb).toFixed(1)}</span>
+              <span class="badge gold"><span style="color:#111">★</span> IMDb ${Number(movie.imdb).toFixed(1)}</span>
               <span class="badge orange">${movie.quality}</span>
               <span class="badge blue">${movie.lang}</span>
               <span class="badge dark">${formatDuration(movie.duration)}</span>
