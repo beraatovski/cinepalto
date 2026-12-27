@@ -1170,3 +1170,9 @@ body>main #topRatedGrid{flex:1;max-height:none;min-height:0}}
 body>main.w{padding:16px 20px 24px}
 body>main.w:not(:has(.hero-slider)){padding-top:24px}
 @media(max-width:860px){body>main.w{padding:150px 14px 20px}body>main.w>.hero-slider{margin:0}}
+/* dikey menü arka plan fotoğrafı: yazılar önde */
+@media(min-width:861px){body header,[data-theme="light"] body header,body:not(:has(.hero-slider)) header{background:linear-gradient(180deg,#0a0b10 33%,rgba(10,11,16,0) 50%),url('../img/menu.jpg') center bottom/auto 67% no-repeat,#0a0b10}
+body header .nav nav a{color:#fff;text-shadow:0 1px 6px #000,0 0 3px #000}body header .logo{text-shadow:0 1px 8px #000}
+body header .nav nav a.on,body header .nav nav a:hover{background:rgba(0,0,0,.6)!important}
+#themeBtn{background:rgba(0,0,0,.6)}}
+@media(max-width:860px){body header,body:not(:has(.hero-slider)) header{background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.7)),url('../img/menu.jpg') center 58%/cover,#000}}
