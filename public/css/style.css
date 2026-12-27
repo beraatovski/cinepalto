@@ -1176,3 +1176,7 @@ body header .nav nav a{color:#fff;text-shadow:0 1px 6px #000,0 0 3px #000}body h
 body header .nav nav a.on,body header .nav nav a:hover{background:rgba(0,0,0,.6)!important}
 #themeBtn{background:rgba(0,0,0,.6)}}
 @media(max-width:860px){body header,body:not(:has(.hero-slider)) header{background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.7)),url('../img/menu.jpg') center 58%/cover,#000}}
+/* ana sayfada üst kategori şeridi yok */
+body>main.w>.quick-genres{display:none}
+body>main.w:has(>.hero-slider){grid-template-areas:"hero" "trend" "new" "top"}
+@media(min-width:1100px){body>main.w:has(>.hero-slider){grid-template-areas:"hero top" "trend top" "new new"}}
