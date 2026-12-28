@@ -1180,3 +1180,28 @@ body header .nav nav a.on,body header .nav nav a:hover{background:rgba(0,0,0,.6)
 body>main.w>.quick-genres{display:none}
 body>main.w:has(>.hero-slider){grid-template-areas:"hero" "trend" "new" "top"}
 @media(min-width:1100px){body>main.w:has(>.hero-slider){grid-template-areas:"hero top" "trend top" "new new"}}
+/* ana sayfa: alt bilgi ilk açılışta ekranın dışında kalsın */
+@media(min-width:861px){body>main.w:has(>.hero-slider){min-height:100vh;min-height:100dvh;flex-shrink:0}body:has(.hero-slider)>footer{margin-top:0}}
+/* ana sayfa tek ekrana oturur: vitrin boşluğu doldurur, alt sıradaki afişler ekranın altına yaslanır */
+@media(min-width:1600px) and (min-height:700px){
+body>main.w:has(>.hero-slider){height:100vh;height:100dvh;min-height:760px;flex:none;padding-bottom:10px;grid-template-rows:minmax(0,1fr) auto auto;align-content:stretch}
+body>main.w>.hero-slider{height:100%;min-height:240px}
+body>main.w #recentGrid{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:10px;overflow:visible;padding:8px 0 0}
+body>main.w #recentGrid .movie-card{width:auto}
+body>main.w #recentGrid .movie-card:nth-child(n+12){display:none}
+}
+/* ===== site geneli arka plan görseli (sol menü dahil) ===== */
+body,[data-theme="light"] body{background:transparent}
+html{background:#05070b}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(rgba(3,5,9,.15),rgba(3,5,9,.35)),url('../img/arkaplan.jpg') center/cover no-repeat}
+body header,[data-theme="light"] body header,body:not(:has(.hero-slider)) header{background:linear-gradient(90deg,rgba(4,6,10,.45),rgba(4,6,10,.15))!important;border-right:1px solid rgba(255,255,255,.08)}
+body>main #topRatedGrid,body .filter-sidebar,body .wt-filter-box,body .alphabet-bar,body .top100-toolbar{background:rgba(8,10,15,.68)!important;backdrop-filter:blur(6px)}
+body .top100-row{background:rgba(8,10,15,.68)}
+footer,[data-theme="light"] footer{background:rgba(3,5,9,.82)}
+[data-theme="light"] body>main .sec-head h2,[data-theme="light"] body>main .sec-head a{color:#fff}
+body>main .sec-head h2,body>main .sec-head a{text-shadow:0 1px 8px #000}
+@media(max-width:860px){body header,body:not(:has(.hero-slider)) header{background:rgba(4,6,10,.72)!important}}
+/* ıslanan adam dikey menüde, sahnenin kalanı sayfada */
+@media(min-width:861px){
+body::before{left:230px;background:linear-gradient(rgba(3,5,9,.12),rgba(3,5,9,.32)),url('../img/arkaplan-sag.jpg') center 35%/cover no-repeat}
+body header,[data-theme="light"] body header,body:not(:has(.hero-slider)) header{background:linear-gradient(180deg,#0a0b10 33%,rgba(10,11,16,0) 50%),url('../img/menu.jpg') center bottom/auto 67% no-repeat,#0a0b10!important}}
